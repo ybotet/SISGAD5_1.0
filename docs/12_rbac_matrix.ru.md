@@ -1,7 +1,8 @@
 # Матрица RBAC (Роли × Разрешения × Эндпоинты) - SISGAD5
 
-> **Версия:** 1.0
-> **Дата:** 2026-09-25
+> **Версия:** 1.1  
+> **Дата:** 2026-11-03  
+> **Примечание:** Роли приведены в соответствие с `docs/02_actors.ru.md` (Администратор, Тестировщик, Редактор, Супервизор, Аналитик материалов, Директор).
 
 ---
 
@@ -10,12 +11,11 @@
 | Роль | Код | Описание | Уровень |
 |------|-----|----------|---------|
 | **Администратор** | `admin` | Полный доступ к системе, управление пользователями и настройка | 1 (Максимальный) |
-| **Техник** | `tecnico` | Выполнение полевых работ, тестов, расход материалов | 2 |
-| **Оператор** | `operador` | Регистрация и классификация жалоб, управление инфраструктурой | 2 |
-| **Начальник** | `jefe` | Надзор, назначение техников, утверждение закрытий | 2 |
-| **Аналитик** | `analista` | Управление каталогом материалов, назначения, дашборд | 2 |
-| **Директор** | `director` | Только чтение: дашборды руководства, стратегические KPI | 3 (Только чтение) |
-| **Аудитор** | `auditor` | Только чтение: трассируемость, логи аудита, истории | 3 (Только чтение) |
+| **Тестировщик** | `probador` | Первый контакт с заявками: регистрация, классификация, направление заявок и тестирование | 2 |
+| **Редактор** | `editor` | Работа со справочниками: создание, изменение и удаление мастер-данных | 2 |
+| **Супервизор** | `supervisor` | Операционный надзор: назначение техников, отслеживание KPI | 2 |
+| **Аналитик материалов** | `analista_materiales` | Управление каталогом материалов, назначениями, расходами, дашбордом | 2 |
+| **Директор** | `director` | Стратегическое видение: исполнительные дашборды, только чтение | 3 (Только чтение) |
 
 ---
 
@@ -55,93 +55,93 @@
 
 ## 3. Полная матрица: Роль × Разрешение
 
-| Разрешение | Admin | Técnico | Operador | Jefe | Analista | Director | Auditor |
-|-----------|-------|---------|----------|------|----------|----------|---------|
-| **Users Service** |
-| users:create | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| users:read | ✅ | 👁️ (own) | 👁️ (own) | 👁️ | 👁️ (own) | 👁️ | 👁️ |
-| users:update | ✅ | 👁️ (own profile) | 👁️ (own profile) | ❌ | 👁️ (own profile) | ❌ | ❌ |
-| users:delete | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| users:assign_roles | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| roles:create | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| roles:read | ✅ | ❌ | ❌ | 👁️ | ❌ | 👁️ | 👁️ |
-| roles:update | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| roles:delete | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| roles:assign_permisos | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| permisos:create | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| permisos:read | ✅ | ❌ | ❌ | 👁️ | ❌ | 👁️ | 👁️ |
-| sesiones:read_own | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| sesiones:revoke_own | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| sesiones:read_all | ✅ | ❌ | ❌ | 👁️ | ❌ | 👁️ | ✅ |
-| auth:register | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| auth:login | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| auth:refresh | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| auth:logout | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| auth:forgot_password | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| auth:reset_password | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **MP Service** |
-| telefonos:create | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
-| telefonos:read | ✅ | 👁️ | ✅ | ✅ | 👁️ | 👁️ | 👁️ |
-| telefonos:update | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
-| telefonos:delete | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
-| telefonos:cambiar_estado | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
-| telefonos:historial | ✅ | ✅ | ✅ | ✅ | 👁️ | 👁️ | 👁️ |
-| lineas:create | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
-| lineas:read | ✅ | 👁️ | ✅ | ✅ | 👁️ | 👁️ | 👁️ |
-| lineas:update | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
-| lineas:delete | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
-| lineas:cambiar_estado | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
-| lineas:historial | ✅ | ✅ | ✅ | ✅ | 👁️ | 👁️ | 👁️ |
-| pizarras:create | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
-| pizarras:read | ✅ | 👁️ | ✅ | ✅ | 👁️ | 👁️ | 👁️ |
-| pizarras:update | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
-| pizarras:delete | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
-| pizarras:historial | ✅ | ✅ | ✅ | ✅ | 👁️ | 👁️ | 👁️ |
-| pizarras:ubicacion | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
-| quejas:create | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
-| quejas:read | ✅ | ✅ (назначенные) | ✅ | ✅ | 👁️ | 👁️ | 👁️ |
-| quejas:update | ✅ | ✅ (назначенные, статус) | ✅ (классификация) | ✅ | ❌ | ❌ | ❌ |
-| quejas:asignar | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ |
-| quejas:cambiar_estado | ✅ | ✅ (след. допустимый) | ✅ (Probada) | ✅ | ❌ | ❌ | ❌ |
-| quejas:historial | ✅ | ✅ | ✅ | ✅ | 👁️ | 👁️ | ✅ |
-| quejas:auditoria | ✅ | 👁️ | 👁️ | 👁️ | 👁️ | 👁️ | ✅ |
-| pruebas:create | ✅ | ✅ (назначенные) | ❌ | ✅ | ❌ | ❌ | ❌ |
-| pruebas:read | ✅ | ✅ (собственные) | 👁️ | ✅ | ❌ | 👁️ | 👁️ |
-| pruebas:update | ✅ | ✅ (собственные) | ❌ | ❌ | ❌ | ❌ | ❌ |
-| trabajos:create | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ |
-| trabajos:read | ✅ | ✅ (назначенные) | 👁️ | ✅ | ❌ | 👁️ | 👁️ |
-| trabajos:update | ✅ | ✅ (назначенные) | ❌ | ✅ | ❌ | ❌ | ❌ |
-| trabajos:asignar | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ |
-| trabajos:cerrar | ✅ | ✅ (назначенные) | ❌ | ✅ | ❌ | ❌ | ❌ |
-| estadisticas_mp:read | ✅ | 👁️ | 👁️ | ✅ | 👁️ | ✅ | 👁️ |
-| catalogos_mp:read | ✅ | 👁️ | 👁️ | 👁️ | 👁️ | 👁️ | 👁️ |
-| catalogos_mp:write | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| **Materials Service** |
-| materiales:create | ✅ | ❌ | ❌ | 👁️ | ✅ | ❌ | ❌ |
-| materiales:read | ✅ | 👁️ | ❌ | 👁️ | ✅ | 👁️ | 👁️ |
-| materiales:update | ✅ | ❌ | ❌ | 👁️ | ✅ | ❌ | ❌ |
-| materiales:delete | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
-| materiales:buscar | ✅ | 👁️ | ❌ | 👁️ | ✅ | 👁️ | 👁️ |
-| materiales:paginar | ✅ | 👁️ | ❌ | 👁️ | ✅ | 👁️ | 👁️ |
-| categorias:create | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
-| categorias:read | ✅ | 👁️ | ❌ | 👁️ | ✅ | 👁️ | 👁️ |
-| categorias:update | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
-| categorias:delete | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
-| unidades:create | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
-| unidades:read | ✅ | 👁️ | ❌ | 👁️ | ✅ | 👁️ | 👁️ |
-| unidades:update | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
-| unidades:delete | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
-| asignaciones:create | ✅ | ✅ | ❌ | 👁️ | ✅ | ❌ | ❌ |
-| asignaciones:read | ✅ | ✅ (собственные) | ❌ | 👁️ | ✅ | 👁️ | 👁️ |
-| asignaciones:update_estado | ✅ | ✅ (собственные) | ❌ | 👁️ | ✅ | ❌ | ❌ |
-| asignaciones:items | ✅ | ✅ (собственные) | ❌ | 👁️ | ✅ | 👁️ | 👁️ |
-| asignaciones:validar_stock | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
-| consumos:create | ✅ | ✅ | ❌ | 👁️ | ✅ | ❌ | ❌ |
-| consumos:read | ✅ | ✅ (собственные) | ❌ | 👁️ | ✅ | 👁️ | 👁️ |
-| consumos:validar_vs_asignacion | ✅ | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ |
-| dashboard_mat:read | ✅ | 👁️ | ❌ | 👁️ | ✅ | ✅ | 👁️ |
-| dashboard_mat:exportar | ✅ | ❌ | ❌ | 👁️ | ✅ | ✅ | 👁️ |
-| dashboard_mat:alertas | ✅ | ❌ | ❌ | 👁️ | ✅ | 👁️ | 👁️ |
+| Разрешение | Администратор | Тестировщик | Редактор | Супервизор | Аналитик материалов | Директор |
+|---|---|---|---|---|---|---|
+| — **Users Service** — |  |  |  |  |  |  |
+| users:create | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| users:read | ✅ | 👁️ (own) | 👁️ (own) | 👁️ | 👁️ (own) | 👁️ |
+| users:update | ✅ | 👁️ (own profile) | 👁️ (own profile) | ❌ | 👁️ (own profile) | ❌ |
+| users:delete | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| users:assign_roles | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| roles:create | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| roles:read | ✅ | ❌ | ❌ | 👁️ | ❌ | 👁️ |
+| roles:update | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| roles:delete | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| roles:assign_permisos | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| permisos:create | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| permisos:read | ✅ | ❌ | ❌ | 👁️ | ❌ | 👁️ |
+| sesiones:read_own | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| sesiones:revoke_own | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| sesiones:read_all | ✅ | ❌ | ❌ | 👁️ | ❌ | 👁️ |
+| auth:register | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| auth:login | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| auth:refresh | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| auth:logout | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| auth:forgot_password | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| auth:reset_password | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| — **MP Service** — |  |  |  |  |  |  |
+| telefonos:create | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| telefonos:read | ✅ | 👁️ | ✅ | ✅ | 👁️ | 👁️ |
+| telefonos:update | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| telefonos:delete | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| telefonos:cambiar_estado | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| telefonos:historial | ✅ | ✅ | ✅ | ✅ | 👁️ | 👁️ |
+| lineas:create | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| lineas:read | ✅ | 👁️ | ✅ | ✅ | 👁️ | 👁️ |
+| lineas:update | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| lineas:delete | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| lineas:cambiar_estado | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| lineas:historial | ✅ | ✅ | ✅ | ✅ | 👁️ | 👁️ |
+| pizarras:create | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| pizarras:read | ✅ | 👁️ | ✅ | ✅ | 👁️ | 👁️ |
+| pizarras:update | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| pizarras:delete | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| pizarras:historial | ✅ | ✅ | ✅ | ✅ | 👁️ | 👁️ |
+| pizarras:ubicacion | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| quejas:create | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| quejas:read | ✅ | ✅ (назначенные) | ✅ | ✅ | 👁️ | 👁️ |
+| quejas:update | ✅ | ✅ (назначенные, статус) | ✅ (классификация) | ✅ | ❌ | ❌ |
+| quejas:asignar | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ |
+| quejas:cambiar_estado | ✅ | ✅ (след. допустимый) | ✅ (Probada) | ✅ | ❌ | ❌ |
+| quejas:historial | ✅ | ✅ | ✅ | ✅ | 👁️ | 👁️ |
+| quejas:auditoria | ✅ | 👁️ | 👁️ | 👁️ | 👁️ | 👁️ |
+| pruebas:create | ✅ | ✅ (назначенные) | ❌ | ✅ | ❌ | ❌ |
+| pruebas:read | ✅ | ✅ (собственные) | 👁️ | ✅ | ❌ | 👁️ |
+| pruebas:update | ✅ | ✅ (собственные) | ❌ | ❌ | ❌ | ❌ |
+| trabajos:create | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ |
+| trabajos:read | ✅ | ✅ (назначенные) | 👁️ | ✅ | ❌ | 👁️ |
+| trabajos:update | ✅ | ✅ (назначенные) | ❌ | ✅ | ❌ | ❌ |
+| trabajos:asignar | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ |
+| trabajos:cerrar | ✅ | ✅ (назначенные) | ❌ | ✅ | ❌ | ❌ |
+| estadisticas_mp:read | ✅ | 👁️ | 👁️ | ✅ | 👁️ | ✅ |
+| catalogos_mp:read | ✅ | 👁️ | 👁️ | 👁️ | 👁️ | 👁️ |
+| catalogos_mp:write | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| — **Materials Service** — |  |  |  |  |  |  |
+| materiales:create | ✅ | ❌ | ❌ | 👁️ | ✅ | ❌ |
+| materiales:read | ✅ | 👁️ | ❌ | 👁️ | ✅ | 👁️ |
+| materiales:update | ✅ | ❌ | ❌ | 👁️ | ✅ | ❌ |
+| materiales:delete | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ |
+| materiales:buscar | ✅ | 👁️ | ❌ | 👁️ | ✅ | 👁️ |
+| materiales:paginar | ✅ | 👁️ | ❌ | 👁️ | ✅ | 👁️ |
+| categorias:create | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ |
+| categorias:read | ✅ | 👁️ | ❌ | 👁️ | ✅ | 👁️ |
+| categorias:update | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ |
+| categorias:delete | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ |
+| unidades:create | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ |
+| unidades:read | ✅ | 👁️ | ❌ | 👁️ | ✅ | 👁️ |
+| unidades:update | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ |
+| unidades:delete | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ |
+| asignaciones:create | ✅ | ✅ | ❌ | 👁️ | ✅ | ❌ |
+| asignaciones:read | ✅ | ✅ (собственные) | ❌ | 👁️ | ✅ | 👁️ |
+| asignaciones:update_estado | ✅ | ✅ (собственные) | ❌ | 👁️ | ✅ | ❌ |
+| asignaciones:items | ✅ | ✅ (собственные) | ❌ | 👁️ | ✅ | 👁️ |
+| asignaciones:validar_stock | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ |
+| consumos:create | ✅ | ✅ | ❌ | 👁️ | ✅ | ❌ |
+| consumos:read | ✅ | ✅ (собственные) | ❌ | 👁️ | ✅ | 👁️ |
+| consumos:validar_vs_asignacion | ✅ | ✅ | ❌ | ❌ | ✅ | ❌ |
+| dashboard_mat:read | ✅ | 👁️ | ❌ | 👁️ | ✅ | ✅ |
+| dashboard_mat:exportar | ✅ | ❌ | ❌ | 👁️ | ✅ | ✅ |
+| dashboard_mat:alertas | ✅ | ❌ | ❌ | 👁️ | ✅ | 👁️ |
 
 **Легенда:** ✅ = Разрешено | 👁️ = Только чтение | ❌ = Запрещено | (own) = Только собственные ресурсы | (назначенные) = Только ресурсы назначенные пользователю
 
@@ -151,70 +151,70 @@
 
 ### Users Service
 
-| Эндпоинт | Admin | Técnico | Operador | Jefe | Analista | Director | Auditor |
-|----------|-------|---------|----------|------|----------|----------|---------|
-| POST /api/auth/register | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| POST /api/auth/login | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| POST /api/auth/refresh | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| POST /api/auth/logout | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| POST /api/auth/forgot-password | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| POST /api/auth/reset-password | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| PUT /api/auth/me/password | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| GET /api/users | ✅ | ❌ | ❌ | 👁️ | ❌ | 👁️ | 👁️ |
-| POST /api/users | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| GET /api/users/:id | ✅ | 👁️ (own) | 👁️ (own) | 👁️ | 👁️ (own) | 👁️ | 👁️ |
-| PUT /api/users/:id | ✅ | 👁️ (own) | 👁️ (own) | ❌ | 👁️ (own) | ❌ | ❌ |
-| DELETE /api/users/:id | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| GET /api/users/:id/sessions | ✅ | 👁️ (own) | 👁️ (own) | 👁️ | 👁️ (own) | 👁️ | 👁️ |
-| PUT /api/users/:id/roles | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| GET /api/roles | ✅ | ❌ | ❌ | 👁️ | ❌ | 👁️ | 👁️ |
-| POST /api/roles | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| PUT /api/roles/:id/permisos | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| GET /api/permisos | ✅ | ❌ | ❌ | 👁️ | ❌ | 👁️ | 👁️ |
-| GET /health | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Эндпоинт | Администратор | Тестировщик | Редактор | Супервизор | Аналитик материалов | Директор |
+|---|---|---|---|---|---|---|
+| POST /api/auth/register | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| POST /api/auth/login | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| POST /api/auth/refresh | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| POST /api/auth/logout | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| POST /api/auth/forgot-password | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| POST /api/auth/reset-password | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| PUT /api/auth/me/password | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| GET /api/users | ✅ | ❌ | ❌ | 👁️ | ❌ | 👁️ |
+| POST /api/users | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| GET /api/users/:id | ✅ | 👁️ (own) | 👁️ (own) | 👁️ | 👁️ (own) | 👁️ |
+| PUT /api/users/:id | ✅ | 👁️ (own) | 👁️ (own) | ❌ | 👁️ (own) | ❌ |
+| DELETE /api/users/:id | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| GET /api/users/:id/sessions | ✅ | 👁️ (own) | 👁️ (own) | 👁️ | 👁️ (own) | 👁️ |
+| PUT /api/users/:id/roles | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| GET /api/roles | ✅ | ❌ | ❌ | 👁️ | ❌ | 👁️ |
+| POST /api/roles | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| PUT /api/roles/:id/permisos | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| GET /api/permisos | ✅ | ❌ | ❌ | 👁️ | ❌ | 👁️ |
+| GET /health | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 ### MP Service
 
-| Эндпоинт | Admin | Técnico | Operador | Jefe | Analista | Director | Auditor |
-|----------|-------|---------|----------|------|----------|----------|---------|
-| GET /api/mp/telefonos | ✅ | 👁️ | ✅ | ✅ | 👁️ | 👁️ | 👁️ |
-| POST /api/mp/telefonos | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
-| PATCH /api/mp/telefonos/:id/estado | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
-| GET /api/mp/telefonos/:id/historial | ✅ | ✅ | ✅ | ✅ | 👁️ | 👁️ | 👁️ |
-| GET /api/mp/lineas | ✅ | 👁️ | ✅ | ✅ | 👁️ | 👁️ | 👁️ |
-| POST /api/mp/lineas | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
-| PATCH /api/mp/lineas/:id/estado | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
-| GET /api/mp/pizarras | ✅ | 👁️ | ✅ | ✅ | 👁️ | 👁️ | 👁️ |
-| POST /api/mp/pizarras | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
-| GET /api/mp/quejas | ✅ | ✅ (назначенные) | ✅ | ✅ | 👁️ | 👁️ | 👁️ |
-| POST /api/mp/quejas | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
-| PATCH /api/mp/quejas/:id/asignar | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ |
-| PATCH /api/mp/quejas/:id/estado | ✅ | ✅ (след.) | ✅ (Prob.) | ✅ | ❌ | ❌ | ❌ |
-| GET /api/mp/quejas/:id/historial | ✅ | ✅ | ✅ | ✅ | 👁️ | 👁️ | ✅ |
-| GET /api/mp/quejas/:id/auditoria | ✅ | 👁️ | 👁️ | 👁️ | 👁️ | 👁️ | ✅ |
-| POST /api/mp/pruebas | ✅ | ✅ (назначенные) | ❌ | ✅ | ❌ | ❌ | ❌ |
-| POST /api/mp/trabajos | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ |
-| PATCH /api/mp/trabajos/:id/asignar | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ |
-| PATCH /api/mp/trabajos/:id/cerrar | ✅ | ✅ (назначенные) | ❌ | ✅ | ❌ | ❌ | ❌ |
-| GET /api/mp/estadisticas/resumen | ✅ | 👁️ | 👁️ | ✅ | 👁️ | ✅ | 👁️ |
+| Эндпоинт | Администратор | Тестировщик | Редактор | Супервизор | Аналитик материалов | Директор |
+|---|---|---|---|---|---|---|
+| GET /api/mp/telefonos | ✅ | 👁️ | ✅ | ✅ | 👁️ | 👁️ |
+| POST /api/mp/telefonos | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| PATCH /api/mp/telefonos/:id/estado | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| GET /api/mp/telefonos/:id/historial | ✅ | ✅ | ✅ | ✅ | 👁️ | 👁️ |
+| GET /api/mp/lineas | ✅ | 👁️ | ✅ | ✅ | 👁️ | 👁️ |
+| POST /api/mp/lineas | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| PATCH /api/mp/lineas/:id/estado | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| GET /api/mp/pizarras | ✅ | 👁️ | ✅ | ✅ | 👁️ | 👁️ |
+| POST /api/mp/pizarras | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| GET /api/mp/quejas | ✅ | ✅ (назначенные) | ✅ | ✅ | 👁️ | 👁️ |
+| POST /api/mp/quejas | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| PATCH /api/mp/quejas/:id/asignar | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ |
+| PATCH /api/mp/quejas/:id/estado | ✅ | ✅ (след.) | ✅ (Prob.) | ✅ | ❌ | ❌ |
+| GET /api/mp/quejas/:id/historial | ✅ | ✅ | ✅ | ✅ | 👁️ | 👁️ |
+| GET /api/mp/quejas/:id/auditoria | ✅ | 👁️ | 👁️ | 👁️ | 👁️ | 👁️ |
+| POST /api/mp/pruebas | ✅ | ✅ (назначенные) | ❌ | ✅ | ❌ | ❌ |
+| POST /api/mp/trabajos | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ |
+| PATCH /api/mp/trabajos/:id/asignar | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ |
+| PATCH /api/mp/trabajos/:id/cerrar | ✅ | ✅ (назначенные) | ❌ | ✅ | ❌ | ❌ |
+| GET /api/mp/estadisticas/resumen | ✅ | 👁️ | 👁️ | ✅ | 👁️ | ✅ |
 
 ### Materials Service
 
-| Эндпоинт | Admin | Técnico | Operador | Jefe | Analista | Director | Auditor |
-|----------|-------|---------|----------|------|----------|----------|---------|
-| GET /api/materials/materiales | ✅ | 👁️ | ❌ | 👁️ | ✅ | 👁️ | 👁️ |
-| POST /api/materials/materiales | ✅ | ❌ | ❌ | 👁️ | ✅ | ❌ | ❌ |
-| PUT /api/materials/materiales/:id | ✅ | ❌ | ❌ | 👁️ | ✅ | ❌ | ❌ |
-| GET /api/materials/categorias | ✅ | 👁️ | ❌ | 👁️ | ✅ | 👁️ | 👁️ |
-| POST /api/materials/categorias | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
-| GET /api/materials/unidades | ✅ | 👁️ | ❌ | 👁️ | ✅ | 👁️ | 👁️ |
-| POST /api/materials/unidades | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
-| POST /api/materials/asignaciones | ✅ | ✅ | ❌ | 👁️ | ✅ | ❌ | ❌ |
-| GET /api/materials/asignaciones | ✅ | ✅ (собственные) | ❌ | 👁️ | ✅ | 👁️ | 👁️ |
-| POST /api/materials/consumos | ✅ | ✅ | ❌ | 👁️ | ✅ | ❌ | ❌ |
-| GET /api/materials/consumos | ✅ | ✅ (собственные) | ❌ | 👁️ | ✅ | 👁️ | 👁️ |
-| GET /api/materials/dashboard/resumen | ✅ | 👁️ | ❌ | 👁️ | ✅ | ✅ | 👁️ |
-| GET /api/materials/dashboard/exportar | ✅ | ❌ | ❌ | 👁️ | ✅ | ✅ | 👁️ |
+| Эндпоинт | Администратор | Тестировщик | Редактор | Супервизор | Аналитик материалов | Директор |
+|---|---|---|---|---|---|---|
+| GET /api/materials/materiales | ✅ | 👁️ | ❌ | 👁️ | ✅ | 👁️ |
+| POST /api/materials/materiales | ✅ | ❌ | ❌ | 👁️ | ✅ | ❌ |
+| PUT /api/materials/materiales/:id | ✅ | ❌ | ❌ | 👁️ | ✅ | ❌ |
+| GET /api/materials/categorias | ✅ | 👁️ | ❌ | 👁️ | ✅ | 👁️ |
+| POST /api/materials/categorias | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ |
+| GET /api/materials/unidades | ✅ | 👁️ | ❌ | 👁️ | ✅ | 👁️ |
+| POST /api/materials/unidades | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ |
+| POST /api/materials/asignaciones | ✅ | ✅ | ❌ | 👁️ | ✅ | ❌ |
+| GET /api/materials/asignaciones | ✅ | ✅ (собственные) | ❌ | 👁️ | ✅ | 👁️ |
+| POST /api/materials/consumos | ✅ | ✅ | ❌ | 👁️ | ✅ | ❌ |
+| GET /api/materials/consumos | ✅ | ✅ (собственные) | ❌ | 👁️ | ✅ | 👁️ |
+| GET /api/materials/dashboard/resumen | ✅ | 👁️ | ❌ | 👁️ | ✅ | ✅ |
+| GET /api/materials/dashboard/exportar | ✅ | ❌ | ❌ | 👁️ | ✅ | ✅ |
 
 ---
 
@@ -276,12 +276,11 @@ const rateLimiter = rateLimit({
 ```sql
 INSERT INTO roles (id, nombre, descripcion) VALUES
   (gen_random_uuid(), 'admin', 'Administrador del sistema - acceso total'),
-  (gen_random_uuid(), 'tecnico', 'Técnico de campo - ejecuta trabajos y pruebas'),
-  (gen_random_uuid(), 'operador', 'Operador de mesa de ayuda - registra y clasifica quejas'),
-  (gen_random_uuid(), 'jefe', 'Jefe departamento - supervisa y asigna'),
-  (gen_random_uuid(), 'analista', 'Analista de materiales - gestiona catálogo y asignaciones'),
-  (gen_random_uuid(), 'director', 'Director - vista ejecutiva de solo lectura'),
-  (gen_random_uuid(), 'auditor', 'Auditor - trazabilidad y cumplimiento de solo lectura');
+  (gen_random_uuid(), 'probador', 'Probador - registra, clasifica y deriva quejas, ejecuta pruebas'),
+  (gen_random_uuid(), 'editor', 'Editor - corrige errores y consolida datos/nomencladores'),
+  (gen_random_uuid(), 'supervisor', 'Supervisor - asigna técnicos y supervisa operaciones'),
+  (gen_random_uuid(), 'analista_materiales', 'Analista de Materiales - gestiona catálogo y asignaciones'),
+  (gen_random_uuid(), 'director', 'Director - vista ejecutiva de solo lectura');
 ```
 
 ### Разрешения по умолчанию
