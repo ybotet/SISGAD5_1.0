@@ -2,15 +2,22 @@
 
 ## 2.1 Análisis del dominio
 
-### 2.1.1 Aspectos socioeconómicos del proyecto
+### 2.1.1 Caracterización del entorno organizacional y actores del dominio
 
-El proyecto SISGAD5 se desarrolla para la Dirección de Atención al Gobierno 5 (DAG5) de ETECSA S.A., única operadora integral de servicios de telecomunicaciones de Cuba [1]. La DAG5 tiene como misión fundamental la implementación y el mantenimiento de forma oportuna y segura de los Servicios Especiales de Gobierno, en función de la Defensa tanto en tiempo de paz como en Situaciones Excepcionales, lo que le confiere un carácter estratégico para la empresa y el país.
+El dominio de estudio corresponde a la Dirección de Atención al Gobierno 5 (DAG5) de ETECSA S.A. [1], estructura encargada de los Servicios Especiales de Gobierno vinculados a la Defensa en tiempo de paz y en Situaciones Excepcionales. Dentro de este contexto operativo se identifican los siguientes actores y sus responsabilidades en el ciclo de la queja:
 
-Entre los servicios que gestiona la DAG5 se encuentran: telefonía básica, telefonía móvil, transmisión de datos, y venta de mercancías de telefonía básica, móvil y de transmisión de datos. Además, se debe llevar el control de los materiales utilizados en cada actividad, la demanda de los mismos y la asignación de labores a los trabajadores de la entidad.
+- **Probador:** técnico que diagnostica la queja y determina si procede la intervención.
+- **Brigadas técnicas:** trabajadores ejecutores asignados a las órdenes de trabajo generadas.
+- **Supervisor:** jefe de brigada o encargado que valida la asignación y el cierre de trabajos.
+- **Directivo:** personal de dirección de la DAG5 que supervisa indicadores y toma decisiones operativas.
+- **Analista de materiales:** responsable del control de inventario, consumo y reposición de repuestos y materiales.
+- **Almacenero provincial:** gestiona el almacén de materiales y repuestos de la región correspondiente.
 
-El proceso operativo actual se caracteriza por la fragmentación de la información operativa: los datos de quejas, asignaciones de personal y consumo de materiales residen en sistemas o soportes heterogéneos (planillas, registros locales, correo electrónico), lo que impide una visión unificada del estado operativo y retrasa la toma de decisiones del personal directivo [1].
+Cada actor interviene en puntos específicos del flujo operativo. El probador inicia el diagnóstico; la aprobación del diagnóstico permite la asignación; las brigadas ejecutan el trabajo; el supervisor valida la resolución; el analista de materiales registra el consumo con trazabilidad de precio congelado al momento de la operación; y el directivo accede a la visión consolidada de indicadores.
 
-El sistema propuesto introduce una plataforma de microservicios que centraliza el ciclo operativo completo: registro de queja, diagnóstico, asignación de brigadas, ejecución del trabajo y resolución, con trazabilidad financiera (precio congelado en el momento de la operación) y auditoría de acciones (quién, qué, cuándo).
+La información operativa se distribuye actualmente entre múltiples soportes (registros locales, planillas, correo electrónico), sin un único punto de consulta que permita trazar una queja desde su registro hasta su resolución asociada al consumo de materiales. Esta fragmentación dificulta la rendición de cuentas y el cálculo de indicadores de calidad del servicio exigidos por el regulador nacional.
+
+El sistema propuesto modela explícitamente este dominio mediante: (a) la máquina de estados de la queja, que regula las transiciones válidas entre estados; (b) la asociación de trabajadores a asignaciones y trabajos, que garantiza trazabilidad de quién ejecutó cada actividad; y (c) el precio congelado de materiales en el momento de la operación, que asegura la trazabilidad financiera [7].
 
 ### 2.1.2 Modelos matemáticos de los procesos del dominio
 
