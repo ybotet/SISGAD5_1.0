@@ -2,8 +2,18 @@
 
 > ⚠️ Regla: este archivo se actualiza en CADA sesión en que se cite una fuente nueva en cualquier sección.
 > Los números [N] son definitivos según orden de aparición en el documento final (español → ruso).
-> Estado actual: BORRADOR DE CANDIDATAS. Ninguna numeración queda fija hasta que la fuente sea verificada y citada realmente en una sección aprobada.
+> ✅ ACTUALIZACIÓN: ya existen 6 fuentes VERIFICADAS y aportadas por el usuario (numeradas 1–6). La lista definitiva formateada vive en `ES/99_lista_fuentes.md`; este archivo conserva los bloques de candidatos pendientes y el registro de citas.
 > ⚠️ Honestidad: las fuentes marcadas [VERIFICAR] son candidatas plausibles identificadas por conocimiento general; antes de citarlas debo confirmar autor/año/título exactos contigo o con acceso a la fuente real. NO se citará ninguna fuente no verificada.
+
+## Fuentes verificadas (aportadas por el usuario, 06–16/12/2026)
+| # | Fuente corta | Tipo | Idioma | Usada en |
+|---|--------------|------|--------|----------|
+| 1 | ETECSA – Perfil corporativo (etecsa.cu) | Web institucional | ES | Introducción |
+| 2 | Nishtala et al. – AI-Native Closed-Loop Self-Healing, ITU K 2026 (DOI 10.23919/ITUK70038.2026.11632392) | Conferencia IEEE/ITU | EN | Introducción |
+| 3 | Nurcahyanto et al. – SLR ML for Network Reliability, IEEE Access vol. 13, 2025 (DOI 10.1109/ACCESS.2025.3634554) | Artículo revisado | EN | Introducción / Cap. 1 / Cap. 4 |
+| 4 | TBRC – OSS/BSS Market Report 2026 | Informe de mercado | EN | Introducción / Cap. 1 |
+| 5 | Gui et al. – Deep Anomaly Detection in AIOps, FITEE 26(9), 2025 (DOI 10.1631/FITEE.2400467) | Revista (survey) | EN | Introducción / Cap. 1 / Cap. 4 |
+| 6 | El papel de la innovación… caso cubano, COODES (UPR) | Artículo regional | ES | Introducción |
 
 ## Bloque A — Normativa y contexto Cuba/ETECSA
 - [VERIFICAR-A1] Resolución del MINCOM sobre la calidad del servicio de telecomunicaciones públicas en Cuba (número y año exactos pendientes de confirmación). → Preguntar al usuario: ¿tiene el número/resolución aplicable vigente?
