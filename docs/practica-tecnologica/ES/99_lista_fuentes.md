@@ -54,9 +54,10 @@
 | 4 | TBRC, OSS/BSS Market Report 2026 | Introducción (Relevancia, mercado OSS/BSS) | EN | 2026 |
 | 5 | Gui et al., FITEE 2025 | Introducción (Relevancia, AIOps) | EN | 2025 |
 | 6 | COODES (innovación, caso cubano) | Introducción (Relevancia, plano nacional) | ES | — |
-| 7 | ETECSA. SAP para gestión logística (MM y PP) desde 2000 | Cap. 1.1 | ES | — |
+| 7 | ETECSA. SAP para gestión logística (MM y PP) desde 2000 | Cap. 1.1 / Cap. 2.2.3 | ES | — |
 | 8 | Panel de control logístico Guantánamo, CCIA 2024 | Cap. 1.1 | ES | 2024 |
 | 9 | IBM Maximo — analítica predictiva módulo adicional | Cap. 1.1 (Tabla 1.1) | EN | s.a. |
+| 1,3,5,6 | Reutilizadas (sin nueva primera aparición) | Cap. 2 — Desarrollo del concepto del proyecto | — | — |
 
 ## Notas de formato
 - En la versión rusa final, los títulos de fuentes en español/inglés se mantienen en su idioma original (prohibida la traducción de títulos en el список источников по ГОСТ), añadiendo al final la lengua de publicación si se requiere.

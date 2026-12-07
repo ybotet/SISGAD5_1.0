@@ -8,13 +8,13 @@
 ## Fuentes verificadas (aportadas por el usuario, 06–16/12/2026)
 | # | Fuente corta | Tipo | Idioma | Usada en |
 |---|--------------|------|--------|----------|
-| 1 | ETECSA – Perfil corporativo (etecsa.cu) | Web institucional | ES | Introducción |
+| 1 | ETECSA – Perfil corporativo (etecsa.cu) | Web institucional | ES | Introducción / Cap. 2 |
 | 2 | Nishtala et al. – AI-Native Closed-Loop Self-Healing, ITU K 2026 (DOI 10.23919/ITUK70038.2026.11632392) | Conferencia IEEE/ITU | EN | Introducción |
-| 3 | Nurcahyanto et al. – SLR ML for Network Reliability, IEEE Access vol. 13, 2025 (DOI 10.1109/ACCESS.2025.3634554) | Artículo revisado | EN | Introducción / Cap. 1 / Cap. 4 |
+| 3 | Nurcahyanto et al. – SLR ML for Network Reliability, IEEE Access vol. 13, 2025 (DOI 10.1109/ACCESS.2025.3634554) | Artículo revisado | EN | Introducción / Cap. 1 / Cap. 2 / Cap. 4 |
 | 4 | TBRC – OSS/BSS Market Report 2026 | Informe de mercado | EN | Introducción / Cap. 1 |
-| 5 | Gui et al. – Deep Anomaly Detection in AIOps, FITEE 26(9), 2025 (DOI 10.1631/FITEE.2400467) | Revista (survey) | EN | Introducción / Cap. 1 / Cap. 4 |
-| 6 | El papel de la innovación… caso cubano, COODES (UPR) | Artículo regional | ES | Introducción |
-| 7 | ETECSA – Uso de SAP para gestión logística (MM y PP) desde 2000 | Conocimiento interno del estudiante / empresa | ES | Cap. 1.1 |
+| 5 | Gui et al. – Deep Anomaly Detection in AIOps, FITEE 26(9), 2025 (DOI 10.1631/FITEE.2400467) | Revista (survey) | EN | Introducción / Cap. 1 / Cap. 2 / Cap. 4 |
+| 6 | El papel de la innovación… caso cubano, COODES (UPR) | Artículo regional | ES | Introducción / Cap. 2 |
+| 7 | ETECSA – Uso de SAP para gestión logística (MM y PP) desde 2000 | Conocimiento interno del estudiante / empresa | ES | Cap. 1.1 / Cap. 2.2.3 |
 | 8 | Panel de control logístico División Territorial Guantánamo, CCIA 2024 | Conferencia nacional | ES | Cap. 1.1 |
 | 9 | IBM – Maximo Application Suite, analítica predictiva como módulo adicional | Web del fabricante | EN | Cap. 1.1 (Tabla 1.1) |
 
@@ -46,9 +46,10 @@
 | 4 | TBRC, OSS/BSS Market Report 2026 | Introducción (Relevancia, mercado OSS/BSS) | EN | 2026 |
 | 5 | Gui et al., FITEE 2025 | Introducción (Relevancia, AIOps) | EN | 2025 |
 | 6 | COODES (innovación, caso cubano) | Introducción (Relevancia, plano nacional) | ES | — |
-| 7 | ETECSA. SAP para gestión logística (MM y PP) desde 2000 | Cap. 1.1 | ES | — |
+| 7 | ETECSA. SAP para gestión logística (MM y PP) desde 2000 | Cap. 1.1 / Cap. 2.2.3 | ES | — |
 | 8 | Panel de control logístico Guantánamo, CCIA 2024 | Cap. 1.1 | ES | 2024 |
 | 9 | IBM Maximo — analítica predictiva módulo adicional | Cap. 1.1 (Tabla 1.1) | EN | s.a. |
+| 1,3,5,6 | Reutilizadas (sin nueva primera aparición) | Cap. 2 — Desarrollo del concepto del proyecto | — | — |
 
 ## Preguntas abiertas para el usuario (bloqueantes de citas)
 1. ¿Dispones de acceso a eLibrary.ru / РИНЦ para verificar fuentes rusas reales? (Sin ello, te propongo candidatas y tú verificas, o citas las que ya manejes.)
