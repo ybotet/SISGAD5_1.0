@@ -37,7 +37,13 @@
 ## Registro de citas usadas por sección
 | # | Fuente definitiva | Sección donde aparece por primera vez | Idioma | Año |
 |---|-------------------|----------------------------------------|--------|-----|
-| (vacío — aún no hay secciones redactadas) | | | | |
+| 1 | ETECSA. Perfil corporativo | Introducción (Planteamiento del problema) | ES | s.a. |
+| 2 | Nishtala et al., ITU K 2026 | Introducción (Relevancia, plano tecnológico) | EN | 2026 |
+| 3 | Nurcahyanto et al., IEEE Access 2025 | Introducción (Relevancia, plano tecnológico) | EN | 2025 |
+| 4 | TBRC, OSS/BSS Market Report 2026 | Introducción (Relevancia, mercado OSS/BSS) | EN | 2026 |
+| 5 | Gui et al., FITEE 2025 | Introducción (Relevancia, AIOps) | EN | 2025 |
+| 6 | COODES (innovación, caso cubano) | Introducción (Relevancia, plano nacional) | ES | — |
+| 3,4,5,6 | Reutilizadas (sin nueva primera aparición) | Cap. 1 — Revisión y análisis de soluciones existentes | — | — |
 
 ## Preguntas abiertas para el usuario (bloqueantes de citas)
 1. ¿Dispones de acceso a eLibrary.ru / РИНЦ para verificar fuentes rusas reales? (Sin ello, te propongo candidatas y tú verificas, o citas las que ya manejes.)
