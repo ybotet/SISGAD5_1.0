@@ -18,6 +18,12 @@
 
 6. El papel de la innovación en América Latina y el Caribe: el caso cubano [Текст] // Cooperativismo y Desarrollo (COODES). – URL: https://coodes.upr.edu.cu/index.php/coodes/article/download/517/960 (дата обращения: 16.12.2026).
 
+7. Empresa de Telecomunicaciones de Cuba S.A. (ETECSA). Uso de SAP para la gestión logística (módulos MM y PP) desde el año 2000 [Текст]. – La Habana : ETECSA, [s.a.]. – [VERIFICAR: documento interno / memoria corporativa que confirme el año de implementación y los módulos utilizados].
+
+8. Panel de control para indicadores logísticos de la División Territorial de ETECSA en Guantánamo [Текст] // Convención Científica de Ingeniería y Arquitectura (CCIA 2024). – [VERIFICAR: autor, título exacto del artículo, sede, editorial/URL].
+
+9. IBM. Maximo Application Suite — analítica predictiva como módulo adicional [Текст]. – Armonk, NY : IBM, [s.a.]. – URL: https://www.ibm.com (дата обращения: 08.12.2026). [VERIFICAR: página específica del módulo predictivo].
+
 ## Candidatas a incorporar (pendientes de verificación — no citar aún)
 
 ### Bloque A — Normativa y contexto Cuba
@@ -48,7 +54,9 @@
 | 4 | TBRC, OSS/BSS Market Report 2026 | Introducción (Relevancia, mercado OSS/BSS) | EN | 2026 |
 | 5 | Gui et al., FITEE 2025 | Introducción (Relevancia, AIOps) | EN | 2025 |
 | 6 | COODES (innovación, caso cubano) | Introducción (Relevancia, plano nacional) | ES | — |
-| 3,4,5,6 | Reutilizadas (sin nueva primera aparición) | Cap. 1 — Revisión y análisis de soluciones existentes | — | — |
+| 7 | ETECSA. SAP para gestión logística (MM y PP) desde 2000 | Cap. 1.1 | ES | — |
+| 8 | Panel de control logístico Guantánamo, CCIA 2024 | Cap. 1.1 | ES | 2024 |
+| 9 | IBM Maximo — analítica predictiva módulo adicional | Cap. 1.1 (Tabla 1.1) | EN | s.a. |
 
 ## Notas de formato
 - En la versión rusa final, los títulos de fuentes en español/inglés se mantienen en su idioma original (prohibida la traducción de títulos en el список источников по ГОСТ), añadiendo al final la lengua de publicación si se requiere.

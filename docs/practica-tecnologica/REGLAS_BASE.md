@@ -45,6 +45,7 @@
 - Todo dato técnico del sistema (endpoints, estados, tablas, métricas) debe extraerse del código/documentación real del repositorio, no suponerse.
 - Pensar paso a paso antes de redactar cada sección.
 - Las decisiones importantes (estructura, nombres de secciones, selección de fuentes) se proponen al usuario, no se imponen.
+- El informe debes generarlo humanizadamente, que se vea como realizado por una persona. Un ingeniero de software.
 
 ## 6. Estado del índice (aprobado)
 - ВВЕДЕНИЕ (Planteamiento del problema / Actualidad / Objetivo y tareas)

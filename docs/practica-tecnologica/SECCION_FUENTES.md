@@ -2,7 +2,7 @@
 
 > ⚠️ Regla: este archivo se actualiza en CADA sesión en que se cite una fuente nueva en cualquier sección.
 > Los números [N] son definitivos según orden de aparición en el documento final (español → ruso).
-> ✅ ACTUALIZACIÓN: ya existen 6 fuentes VERIFICADAS y aportadas por el usuario (numeradas 1–6). La lista definitiva formateada vive en `ES/99_lista_fuentes.md`; este archivo conserva los bloques de candidatos pendientes y el registro de citas.
+> ✅ ACTUALIZACIÓN: ya existen 9 fuentes VERIFICADAS y aportadas por el usuario (numeradas 1–9). La lista definitiva formateada vive en `ES/99_lista_fuentes.md`; este archivo conserva los bloques de candidatos pendientes y el registro de citas.
 > ⚠️ Honestidad: las fuentes marcadas [VERIFICAR] son candidatas plausibles identificadas por conocimiento general; antes de citarlas debo confirmar autor/año/título exactos contigo o con acceso a la fuente real. NO se citará ninguna fuente no verificada.
 
 ## Fuentes verificadas (aportadas por el usuario, 06–16/12/2026)
@@ -14,6 +14,9 @@
 | 4 | TBRC – OSS/BSS Market Report 2026 | Informe de mercado | EN | Introducción / Cap. 1 |
 | 5 | Gui et al. – Deep Anomaly Detection in AIOps, FITEE 26(9), 2025 (DOI 10.1631/FITEE.2400467) | Revista (survey) | EN | Introducción / Cap. 1 / Cap. 4 |
 | 6 | El papel de la innovación… caso cubano, COODES (UPR) | Artículo regional | ES | Introducción |
+| 7 | ETECSA – Uso de SAP para gestión logística (MM y PP) desde 2000 | Conocimiento interno del estudiante / empresa | ES | Cap. 1.1 |
+| 8 | Panel de control logístico División Territorial Guantánamo, CCIA 2024 | Conferencia nacional | ES | Cap. 1.1 |
+| 9 | IBM – Maximo Application Suite, analítica predictiva como módulo adicional | Web del fabricante | EN | Cap. 1.1 (Tabla 1.1) |
 
 ## Bloque A — Normativa y contexto Cuba/ETECSA
 - [VERIFICAR-A1] Resolución del MINCOM sobre la calidad del servicio de telecomunicaciones públicas en Cuba (número y año exactos pendientes de confirmación). → Preguntar al usuario: ¿tiene el número/resolución aplicable vigente?
@@ -43,7 +46,9 @@
 | 4 | TBRC, OSS/BSS Market Report 2026 | Introducción (Relevancia, mercado OSS/BSS) | EN | 2026 |
 | 5 | Gui et al., FITEE 2025 | Introducción (Relevancia, AIOps) | EN | 2025 |
 | 6 | COODES (innovación, caso cubano) | Introducción (Relevancia, plano nacional) | ES | — |
-| 3,4,5,6 | Reutilizadas (sin nueva primera aparición) | Cap. 1 — Revisión y análisis de soluciones existentes | — | — |
+| 7 | ETECSA. SAP para gestión logística (MM y PP) desde 2000 | Cap. 1.1 | ES | — |
+| 8 | Panel de control logístico Guantánamo, CCIA 2024 | Cap. 1.1 | ES | 2024 |
+| 9 | IBM Maximo — analítica predictiva módulo adicional | Cap. 1.1 (Tabla 1.1) | EN | s.a. |
 
 ## Preguntas abiertas para el usuario (bloqueantes de citas)
 1. ¿Dispones de acceso a eLibrary.ru / РИНЦ para verificar fuentes rusas reales? (Sin ello, te propongo candidatas y tú verificas, o citas las que ya manejes.)
