@@ -60,6 +60,59 @@ El diagrama de estados correspondiente se presenta en la Figura 2.1.
 
 **Figura 2.1. Máquina de estados de la queja.**
 
+```mermaid
+stateDiagram-v2
+    [*] --> Abierta: Crear queja (Probador)
+    Abierta --> Probada: Registrar prueba / diagnostico
+    Probada --> Asignada: Supervisor asigna trabajador
+    Probada --> Resuelta: Diagnostico resuelve (sin trabajo)
+    Probada --> Pendiente: Otra prueba (iteracion)
+    state "Trabajo de campo?" as TD {
+        [*] --> Ejecucion
+    }
+    Asignada --> TD: Trabajo ejecutado en campo
+    TD --> Resuelta: Si se resolvio
+    TD --> Pendiente: No resuelta
+    Pendiente --> Pendiente: Otro trabajo sin resolver
+    Pendiente --> Probada: Otra prueba (diagnostico)
+    Pendiente --> Asignada: Cambio de trabajadores
+    Pendiente --> Resuelta: Trabajo cerrado con resolucion
+    Resuelta --> Cerrada: Confirmar cierre (Probador)
+    Cerrada --> Completada: Analista registra consumo O declara sin materiales
+    Completada --> [*]: Fin del ciclo (unico terminal)
+    note right of Abierta
+        Estado inicial
+        Prioridad calculada
+    end note
+    note right of Probada
+        Basta el resultado de una prueba
+        (diagnostico), no requiere exito
+    end note
+    note right of Asignada
+        Trabajador (operario) asignado a la QUEJA
+    end note
+    note right of Pendiente
+        Trabajo en ejecucion o pendiente
+        de re-intento. Puede iterar
+        Pendiente -> Pendiente si el nuevo
+        trabajo no resolvio la queja
+    end note
+    note right of Resuelta
+        Via trabajo de campo o resuelta
+        sin trabajo (diagnostico)
+    end note
+    note right of Cerrada
+        Cierre confirmado por el Probador.
+        NO es terminal: espera al Analista
+        de materiales
+    end note
+    note right of Completada
+        Unico fin de ciclo. El Analista
+        registro materiales o declaro
+        que no se necesitaron
+    end note
+```
+
 Cada transición ejecutada por δ se registra en la tabla `tb_auditoria` con el identificador de la queja, el usuario que ejecutó la acción, la dirección IP y la marca temporal. Este registro constituye la evidencia de trazabilidad del ciclo de vida completo.
 
 #### 2.1.2.2 Modelos predictivos
@@ -137,6 +190,21 @@ El sistema sigue una arquitectura de microservicios con comunicación REST/JSON 
 
 **Figura 2.2. Arquitectura de componentes del sistema SISGAD5.**
 
+```mermaid
+flowchart TD
+    FE["Frontend React 18"] --> GW["API Gateway Node.js/Express"]
+    GW --> US["Сервис пользователей"]
+    GW --> MPS["Сервис MP"]
+    GW --> MS["Сервис материалов Go"]
+    GW --> PS["Сервис прогнозирования Python"]
+    US --> UDB[("бд_пользователей")]
+    MPS --> MPDB[("бд_mp")]
+    MS --> MSDB[("бд_материалов")]
+    PS --> PSDB[("бд_прогнозов")]
+    PS -.->|"задача обучения: постраничный запрос"| GW
+    GW -.-> Redis[("Кэш Redis")]
+```
+
 La descomposición en microservicios responde a criterios de autonomía funcional y de evolución independiente. El Users Service gestiona autenticación y RBAC; el MP Service cubre el ciclo de la queja, las asignaciones y los trabajos; el Materials Service administra inventario y consumo; y el Prediction Service expone los modelos predictivos. Esta separación permite que, por ejemplo, el modelo predictivo se reentrene o se sustituya sin afectar el flujo transaccional de la queja.
 
 El Prediction Service obtiene los datos de entrenamiento a través del API Gateway, que actúa como único punto de entrada del sistema. El Gateway expone endpoints de lectura paginada sobre el histórico de quejas, trabajos y consumo de materiales; el job de entrenamiento del Prediction Service itera esas páginas una vez al día, acumula los registros y entrena los modelos. Esta decisión respeta el principio de Database per Service: el Prediction Service nunca accede directamente a `bd_mp` ni a `bd_materiales`, de modo que cualquier cambio en sus esquemas queda absorbido por el contrato de API de los servicios propietarios.
@@ -144,6 +212,25 @@ El Prediction Service obtiene los datos de entrenamiento a través del API Gatew
 Uno de los flujos principales del sistema: la asignación de una queja y la generación automática del trabajo asociado se ilustra en la Figura 2.3. Cuando el usuario registra una asignación, el MP Service valida que la queja esté en estado Probada o Pendiente, inserta la asignación y sus trabajadores, genera un trabajo en estado ABIERTO, actualiza el estado de la queja a ASIGNADA y registra la acción en la auditoría. Todo ocurre en una única transacción de base de datos, de modo que si falla cualquier paso, no queda un trabajo huérfano ni una queja en estado inconsistente.
 
 **Figura 2.3. Secuencia del flujo de asignación y generación automática de trabajo.**
+
+```mermaid
+sequenceDiagram
+    participant FE as Frontend
+    participant GW as API Gateway
+    participant MPS as Сервис MP
+    participant MPDB as БД MP
+
+    FE->>GW: POST /api/mp/asignacion {id_queja, fechaAsignacion, trabajadores}
+    GW->>MPS: POST /api/mp/asignacion (JWT проверен, разрешение asignaciones.crear)
+    MPS->>MPDB: Проверить жалобу (статус Probada/Pendiente, не Asignada)
+    MPS->>MPDB: INSERT tb_asignacion + tb_asignacion_trabajadores
+    MPS->>MPDB: INSERT tb_trabajo (статус ABIERTO, дата=fechaInicio)
+    MPS->>MPDB: INSERT tb_trabajo_trabajadores
+    MPS->>MPDB: UPDATE tb_queja SET estado='Asignada'
+    MPS->>MPDB: INSERT tb_auditoria (Trabajo и Queja)
+    MPS-->>GW: 201 {trabajoId, ...}
+    GW-->>FE: 201 {trabajoId, ...}
+```
 
 El diagrama de flujo completo de la máquina de estados de la queja, con todas las transiciones y condiciones, se presenta en la Figura A1 del Anexo A.
 
