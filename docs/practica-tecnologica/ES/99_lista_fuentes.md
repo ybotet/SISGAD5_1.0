@@ -53,7 +53,7 @@
 - [VERIFICAR-C3] Paper sobre pronóstico de demanda de inventario (intermittent demand forecasting) en cadenas de suministro técnicas (candidato: European Journal of Operational Research o similar, 2022–2025).
 
 ### Bloque D — Metodología ágil y calidad
-- [VERIFICAR-D1] Schwaber, M. The Scrum Guide (2020) — versión oficial en scrumguides.org (RU/ES); se cita en Cap. 3.1/3.2.
+- [VERIFICAR-D2] Schwaber, M. The Scrum Guide (2020) — versión oficial en scrumguides.org (RU/ES); citada en Cap. 3.2.1.
 - [VERIFICAR-D2] ГОСТ 34.601-90 (этапы создания автоматизированных систем) — normativa citable para la planificación de etapas (Cap. 2.3).
 
 ## Registro de citas usadas por sección
@@ -66,13 +66,18 @@
 | 4 | TBRC, OSS/BSS Market Report 2026 | Introducción (Relevancia, mercado OSS/BSS) | EN | 2026 |
 | 5 | Gui et al., FITEE 2025 | Introducción (Relevancia, AIOps) | EN | 2025 |
 | 6 | COODES (innovación, caso cubano) | Introducción (Relevancia, plano nacional) | ES | — |
-| 7 | Revista Tono (ETECSA). SAP en gestión logística | Cap. 1.1 / Cap. 2.2.3 | ES | — |
+| 7 | Revista Tono (ETECSA). SAP en gestión logística | Cap. 1.1 | ES | — |
 | 8 | Panel de control logístico Guantánamo, CCIA 2024 | Cap. 1.1 | ES | 2024 |
 | 9 | IBM Maximo — analítica predictiva módulo adicional | Cap. 1.1 (Tabla 1.1) | EN | s.a. |
 | 10 | Juventud Rebelde. Problemas objetivos de organización e información | Cap. 2.1.1 | ES | 2025 |
 | 11 | MINCOM. Ficha PSCTI Transformación Digital 2026–2030 | Cap. 2.1.1 | ES | 2026 |
 | 12 | Hermansyah et al. Random Forest vs LSTM FTTH | Cap. 2.1.2.2 | EN | 2026 |
-| 13 | Ferreira et al. Previsão de demanda insumos críticos telecom | Cap. 2.1.2.2 | PT | 2026 |
+| 13 | Ferreira et al. Previsão de demanda insumos críticos telecom | Cap. 2.1.2.2 / Cap. 3 | PT | 2026 |
+| 1 | ETECSA. Perfil corporativo | Cap. 3 | ES | s.a. |
+| 6 | COODES (innovación, caso cubano) | Cap. 3 | ES | — |
+| 7 | Revista Tono (ETECSA). SAP en gestión logística | Cap. 3 | ES | — |
+| 12 | Hermansyah et al., JAIC 2026 | Cap. 3 | EN | 2026 |
+| 13 | Ferreira et al., Iberoamerican J. Ind. Eng. 2026 | Cap. 3 | PT | 2026 |
 
 ## Notas de formato
 - En la versión rusa final, los títulos de fuentes en español/inglés se mantienen en su idioma original (prohibida la traducción de títulos en el список источников по ГОСТ), añadiendo al final la lengua de publicación si se requiere.

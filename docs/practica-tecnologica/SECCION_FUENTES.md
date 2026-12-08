@@ -9,19 +9,19 @@
 
 | # | Fuente corta | Tipo | Idioma | Usada en |
 |---|--------------|------|--------|----------|
-| 1 | ETECSA – Perfil corporativo (etecsa.cu) | Web institucional | ES | Introducción / Cap. 2.1.1 |
+| 1 | ETECSA – Perfil corporativo (etecsa.cu) | Web institucional | ES | Introducción / Cap. 2.1.1 / Cap. 3 |
 | 2 | Nishtala et al. – AI-Native Closed-Loop Self-Healing, ITU K 2026 (DOI 10.23919/ITUK70038.2026.11632392) | Conferencia IEEE/ITU | EN | Introducción |
 | 3 | Nurcahyanto et al. – SLR ML for Network Reliability, IEEE Access vol. 13, 2025 (DOI 10.1109/ACCESS.2025.3634554) | Artículo revisado | EN | Introducción / Cap. 1 / Cap. 4 |
 | 4 | TBRC – OSS/BSS Market Report 2026 | Informe de mercado | EN | Introducción / Cap. 1 |
 | 5 | Gui et al. – Deep Anomaly Detection in AIOps, FITEE 26(9), 2025 (DOI 10.1631/FITEE.2400467) | Revista (survey) | EN | Introducción / Cap. 1 / Cap. 4 |
-| 6 | El papel de la innovación… caso cubano, COODES (UPR) | Artículo regional | ES | Introducción |
-| 7 | Revista Tono (ETECSA) – Empleo de SAP en la gestión logística | Artículo institucional | ES | Cap. 1.1 / Cap. 2.2.3 |
+| 6 | El papel de la innovación… caso cubano, COODES (UPR) | Artículo regional | ES | Introducción / Cap. 3 |
+| 7 | Revista Tono (ETECSA) – Empleo de SAP en la gestión logística | Artículo institucional | ES | Cap. 1.1 / Cap. 3 |
 | 8 | Panel de control logístico División Territorial Guantánamo, CCIA 2024 | Conferencia nacional | ES | Cap. 1.1 |
 | 9 | IBM – Maximo Application Suite, analítica predictiva como módulo adicional | Web del fabricante | EN | Cap. 1.1 (Tabla 1.1) |
 | 10 | Juventud Rebelde – Problemas objetivos, de organización e información (2025) | Prensa nacional | ES | Cap. 2.1.1 |
 | 11 | MINCOM – Ficha PSCTI Transformación Digital 2026–2030 | Documento institucional | ES | Cap. 2.1.1 |
-| 12 | Hermansyah et al. – Random Forest vs LSTM para FTTH, JAIC 2026 | Artículo revisado | EN | Cap. 2.1.2.2 |
-| 13 | Ferreira et al. – Previsão de demanda insumos críticos telecom, Iberoamerican Journal of Industrial Engineering 2026 | Artículo revisado | PT | Cap. 2.1.2.2 |
+| 12 | Hermansyah et al. – Random Forest vs LSTM para FTTH, JAIC 2026 | Artículo revisado | EN | Cap. 2.1.2.2 / Cap. 3 |
+| 13 | Ferreira et al. – Previsão de demanda insumos críticos telecom, Iberoamerican Journal of Industrial Engineering 2026 | Artículo revisado | PT | Cap. 2.1.2.2 / Cap. 3 |
 
 ## Bloque A — Normativa y contexto Cuba/ETECSA (candidatos pendientes)
 
@@ -43,7 +43,7 @@
 ## Bloque D — Gestión de proyectos ágiles y calidad de software (candidatos)
 
 - [VERIFICAR-D1] Estándar ГОСТ 34.601-90 / ГОСТ 19.201-78 (нормативные документы на стадии разработки и текст документа — se citan siempre que se hable de etapas/formato).
-- [VERIFICAR-D2] Scrum Guide 2020 (Schwaber & Sutherland) — versión RU/ES oficiales en scrumguides.org (fuente web verificable).
+- [VERIFICAR-D2] Scrum Guide 2020 (Schwaber & Sutherland) — versión RU/ES oficiales en scrumguides.org (fuente web verificable). Citada en Cap. 3.2.1.
 - [VERIFICAR-D3] Artículos 2022–2025 sobre uso de agentes de IA en desarrollo de software (relevante porque el proyecto usa subagentes; buscar en eLibrary e IEEE).
 
 ## Registro de citas usadas por sección
@@ -61,8 +61,8 @@
 | 9 | IBM Maximo — analítica predictiva módulo adicional | Cap. 1.1 (Tabla 1.1) | EN | s.a. |
 | 10 | Juventud Rebelde. Problemas objetivos de organización e información | Cap. 2.1.1 | ES | 2025 |
 | 11 | MINCOM. Ficha PSCTI Transformación Digital 2026–2030 | Cap. 2.1.1 | ES | 2026 |
-| 12 | Hermansyah et al. Random Forest vs LSTM FTTH | Cap. 2.1.2.2 | EN | 2026 |
-| 13 | Ferreira et al. Previsão de demanda insumos críticos telecom | Cap. 2.1.2.2 | PT | 2026 |
+| 12 | Hermansyah et al. Random Forest vs LSTM FTTH | Cap. 2.1.2.2 / Cap. 3 | EN | 2026 |
+| 13 | Ferreira et al. Previsão de demanda insumos críticos telecom | Cap. 2.1.2.2 / Cap. 3 | PT | 2026 |
 
 ## Preguntas abiertas para el usuario (bloqueantes de citas)
 
