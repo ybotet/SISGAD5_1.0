@@ -20,8 +20,8 @@
 | 9 | IBM – Maximo Application Suite, analítica predictiva como módulo adicional | Web del fabricante | EN | Cap. 1.1 (Tabla 1.1) |
 | 10 | Juventud Rebelde – Problemas objetivos, de organización e información (2025) | Prensa nacional | ES | Cap. 2.1.1 |
 | 11 | MINCOM – Ficha PSCTI Transformación Digital 2026–2030 | Documento institucional | ES | Cap. 2.1.1 |
-| 12 | Hermansyah et al. – Random Forest vs LSTM para FTTH, JAIC 2026 | Artículo revisado | EN | Cap. 2.1.2.2 / Cap. 3 |
-| 13 | Ferreira et al. – Previsão de demanda insumos críticos telecom, Iberoamerican Journal of Industrial Engineering 2026 | Artículo revisado | PT | Cap. 2.1.2.2 / Cap. 3 |
+| 12 | Hermansyah et al. – Random Forest vs LSTM para FTTH, JAIC 2026 | Artículo revisado | EN | Cap. 2.1.2.2 / Cap. 3 / Cap. 4 |
+| 13 | Ferreira et al. – Previsão de demanda insumos críticos telecom, Iberoamerican Journal of Industrial Engineering 2026 | Artículo revisado | PT | Cap. 2.1.2.2 / Cap. 3 / Cap. 4 |
 
 ## Bloque A — Normativa y contexto Cuba/ETECSA (candidatos pendientes)
 
@@ -61,8 +61,12 @@
 | 9 | IBM Maximo — analítica predictiva módulo adicional | Cap. 1.1 (Tabla 1.1) | EN | s.a. |
 | 10 | Juventud Rebelde. Problemas objetivos de organización e información | Cap. 2.1.1 | ES | 2025 |
 | 11 | MINCOM. Ficha PSCTI Transformación Digital 2026–2030 | Cap. 2.1.1 | ES | 2026 |
-| 12 | Hermansyah et al. Random Forest vs LSTM FTTH | Cap. 2.1.2.2 / Cap. 3 | EN | 2026 |
-| 13 | Ferreira et al. Previsão de demanda insumos críticos telecom | Cap. 2.1.2.2 / Cap. 3 | PT | 2026 |
+| 12 | Hermansyah et al. Random Forest vs LSTM FTTH | Cap. 2.1.2.2 / Cap. 3 / Cap. 4 | EN | 2026 |
+| 13 | Ferreira et al. Previsão de demanda insumos críticos telecom | Cap. 2.1.2.2 / Cap. 3 / Cap. 4 | PT | 2026 |
+| 3 | Nurcahyanto et al., IEEE Access 2025 | Cap. 4 | EN | 2025 |
+| 5 | Gui et al., FITEE 2025 | Cap. 4 | EN | 2025 |
+| 12 | Hermansyah et al., JAIC 2026 | Cap. 4 | EN | 2026 |
+| 13 | Ferreira et al., Iberoamerican J. Ind. Eng. 2026 | Cap. 4 | PT | 2026 |
 
 ## Preguntas abiertas para el usuario (bloqueantes de citas)
 
