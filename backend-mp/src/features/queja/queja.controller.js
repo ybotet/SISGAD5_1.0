@@ -725,6 +725,7 @@ const QuejaController = {
           fechaok,
           userId: req.userId,
           token: req.headers.authorization?.replace("Bearer ", ""),
+          req,
         });
 
         if (result.compensacion) {
@@ -738,19 +739,27 @@ const QuejaController = {
           if (motivo === "ESTADO_INVALIDO") {
             return next(
               apiErrors.badRequest(
-                `No se puede cerrar una queja en estado "${result.compensacion.estado}". La queja debe estar en estado Resuelta o Probada.`,
+                `No se puede cerrar una queja en estado "${result.compensacion.estado}". La queja debe estar en estado Resuelta.`,
               ),
             );
           }
-          if (motivo === "MATERIALES_FALLA") {
+          if (motivo === "MATERIALES_FALLA_POST_CIERRE") {
             logger.alerta(
-              "Cierre compensado: Materials service falló (%s). Se revirtió cierre.",
+              "Cierre completado pero Materials falló (%s). Requiere intervención manual.",
               result.compensacion.error,
             );
-            return res.status(502).json({
-              success: false,
-              error: "Cierre revertido: no se pudo registrar consumo en Materials",
+            // La queja SÍ se cerró, pero hay una compensación informativa
+            return res.status(200).json({
+              success: true,
+              message: "Queja cerrada, pero falló registro en Materials",
+              data: result.queja,
+              consumo: result.consumo || null,
               compensacion: result.compensacion,
+              saga: {
+                success: result.success,
+                trabajos_procesados: result.trabajos.length,
+                consumo_registrado: result.consumo !== null,
+              },
             });
           }
           return next(
@@ -771,28 +780,136 @@ const QuejaController = {
             consumo_registrado: result.consumo !== null,
           },
         });
-
-        // Audit log (fuera de la saga, ya que esta maneja su propia transacción)
-        try {
-          await logAuditoria({
-            entidad: "Queja",
-            id_entidad: parseInt(id),
-            accion: "CERRAR",
-            desde_estado: result.compensacion?.estado || "Resuelta",
-            hacia_estado: "Cerrada",
-            usuario_id: req.userId,
-            detalle: { id_clavecierre, fechaok, consumo: result.consumo },
-            ip: getClientIp(req),
-          });
-        } catch (auditError) {
-          logger.error("Error registrando auditoría de cierre:", auditError);
-        }
       } catch (error) {
         logger.error(" Error cerrando queja:", error);
         next(error);
       }
     },
   ],
+
+  /**
+   * @desc    Completar queja (Cerrada → Completada)
+   * @route   PATCH /api/mp/queja/:id/completar
+   * @access  Permiso: quejas.completar
+   */
+  async completar(req, res, next) {
+    try {
+      const { id } = req.params;
+      const t = await Queja.sequelize.transaction();
+
+      try {
+        const queja = await Queja.findByPk(id, {
+          attributes: ["id_queja", "estado", "id_telefono", "id_linea", "id_pizarra", "fecha"],
+          transaction: t,
+        });
+
+        if (!queja) {
+          await t.rollback();
+          return next(apiErrors.notFound("Queja"));
+        }
+
+        if (queja.estado !== "Cerrada") {
+          await t.rollback();
+          return next(
+            apiErrors.conflict(
+              `La queja debe estar en estado Cerrada para completar (estado actual: ${queja.estado}).`,
+            ),
+          );
+        }
+
+        // Verificar en Materials si el consumo está registrado o se declaró "sin materiales"
+        const env = require("../../shared/config/env");
+        const serviceUrl = env.MATERIALES_SERVICE_URL;
+        const token = req.headers.authorization?.replace("Bearer ", "");
+
+        let consumoRegistrado = false;
+        let declaracionSinMateriales = false;
+
+        // Consultar consumos de los trabajos de esta queja
+        const { Trabajo } = require("../../features");
+        const trabajos = await Trabajo.findAll({
+          where: { id_queja: id },
+          attributes: ["id_trabajo"],
+          transaction: t,
+        });
+
+        if (trabajos.length > 0) {
+          // Verificar si hay consumos registrados para estos trabajos
+          for (const trabajo of trabajos) {
+            try {
+              const consumosUrl = `${serviceUrl}/api/materiales/consumos/trabajo/${trabajo.id_trabajo}`;
+              const response = await fetch(consumosUrl, {
+                method: "GET",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: token ? `Bearer ${token}` : undefined,
+                },
+              });
+              if (response.ok) {
+                const consumos = await response.json();
+                const consumosArray = Array.isArray(consumos) ? consumos : (consumos.data || []);
+                if (consumosArray.length > 0) {
+                  consumoRegistrado = true;
+                  break;
+                }
+              }
+            } catch (err) {
+              logger.alerta("Completar: Error consultando consumos para trabajo %s: %s", trabajo.id_trabajo, err.message);
+            }
+          }
+        } else {
+          // Sin trabajos: verificar si hay una declaración de "sin materiales"
+          // Por ahora, si no hay trabajos, permitimos completar (caso de prueba resolutiva)
+          declaracionSinMateriales = true;
+        }
+
+        if (!consumoRegistrado && !declaracionSinMateriales) {
+          await t.rollback();
+          return next(
+            apiErrors.conflict(
+              "No se puede completar la queja: no hay consumos registrados en Materials ni declaración de 'sin materiales'.",
+            ),
+          );
+        }
+
+        // Actualizar estado a Completada
+        await Queja.update(
+          { estado: "Completada", updated_by: req.userId },
+          { where: { id_queja: parseInt(id) }, transaction: t },
+        );
+
+        // Auditar la transición Cerrada → Completada
+        const { logAuditoria, getClientIp } = require("../../shared/services/auditService");
+        await logAuditoria({
+          entidad: "Queja",
+          id_entidad: parseInt(id),
+          accion: "COMPLETAR",
+          desde_estado: "Cerrada",
+          hacia_estado: "Completada",
+          usuario_id: req.userId,
+          detalle: { consumoRegistrado, declaracionSinMateriales },
+          ip: getClientIp(req),
+          transaction: t,
+        });
+
+        await t.commit();
+
+        const quejaFinal = await Queja.findByPk(id);
+
+        res.json({
+          success: true,
+          message: "Queja completada exitosamente",
+          data: quejaFinal,
+        });
+      } catch (error) {
+        await t.rollback();
+        throw error;
+      }
+    } catch (error) {
+      logger.error("Error completando queja:", error);
+      next(error);
+    }
+  },
 };
 
 // ----------------------
