@@ -15,6 +15,7 @@ const {
   updateQuejaSchema,
   listQuejaSchema,
   cerrarQuejaSchema,
+  validateStateTransition,
 } = require("./queja.validation");
 const validate = require("../../shared/middleware/validate");
 const apiErrors = require("../../shared/utils/apiErrors");
@@ -587,32 +588,12 @@ const QuejaController = {
           updateData.fechaok = normalizeToDbDateTime(updateData.fechaok);
         }
 
-        // 🔹 Si se actualiza estado, validar transición
+        // 🔹 El campo 'estado' no se permite en PUT genérico.
+        // Las transiciones de estado se realizan solo vía endpoints dedicados:
+        // POST /prueba, POST /asignacion, PATCH /trabajo/:id/resolver, PATCH /queja/:id/cerrar, PATCH /queja/:id/completar
         if (updateData.estado) {
-          const validTransitions = {
-            Abierta: ["Probada"],
-            Probada: ["Asignada", "Pendiente", "Resuelta"],
-            Pendiente: ["Resuelta", "Probada", "Asignada"],
-            Asignada: ["Resuelta", "Pendiente"],
-            Resuelta: ["Cerrada"],
-            Cerrada: [],
-          };
-
-          if (!validTransitions[estadoAnterior]?.includes(updateData.estado)) {
-            await t.rollback();
-            return next(apiErrors.badRequest("ERROR.ESTADO.TRANSICION.INVALIDA"));
-          }
-
-          if (updateData.estado === "Cerrada") {
-            if (!updateData.id_clavecierre && !req.body.id_clavecierre) {
-              await t.rollback();
-              return next(apiErrors.badRequest("Debe seleccionar una clave de cierre"));
-            }
-            if (!updateData.fechaok && !req.body.fechaok) {
-              await t.rollback();
-              return next(apiErrors.badRequest("Debe seleccionar una fecha de cierre"));
-            }
-          }
+          await t.rollback();
+          return next(apiErrors.badRequest("ERROR.ESTADO.NO_PERMITIDO_EN_UPDATE"));
         }
 
         if (updateData.id_clavecierre) {
@@ -641,13 +622,12 @@ const QuejaController = {
         const updatedData = updatedRows[0];
 
         // Audit log
-        const accion = updateData.estado && updateData.estado !== estadoAnterior ? "ESTADO" : "UPDATE";
         await logAuditoria({
           entidad: "Queja",
           id_entidad: parseInt(id),
-          accion,
+          accion: "UPDATE",
           desde_estado: estadoAnterior,
-          hacia_estado: updateData.estado || estadoAnterior,
+          hacia_estado: estadoAnterior,
           usuario_id: req.userId,
           detalle: { cambios: Object.keys(updateData).filter((k) => k !== "updated_by") },
           ip: getClientIp(req),

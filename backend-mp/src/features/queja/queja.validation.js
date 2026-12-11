@@ -1,5 +1,5 @@
 const { z } = require("zod");
-const AppError = require("../../shared/utils/AppError");
+const { validateStateTransition: validateStateTransitionFn } = require("./queja.states");
 
 // Helper: validar que al menos un identificador tenga valor
 const alMenosUnIdentificador = (data) =>
@@ -57,11 +57,7 @@ const quejaBaseSchema = z.object({
 
   fechaok: z.coerce.date().optional().nullable(),
 
-  // Campos adicionales
-  estado: z
-    .enum(["Abierta", "Probada", "Pendiente", "Asignada", "Resuelta", "Cerrada"])
-    .optional()
-    .nullable(),
+  // Campos adicionales (NO estado: las transiciones se validan en controlador vía queja.states)
   prioridad: z.number().int().min(0).max(5).optional().nullable(),
   probador: z.number().int().positive().optional().nullable(),
 });
@@ -86,7 +82,7 @@ const createQuejaSchema = quejaBaseSchema
     },
   );
 
-// 3. Schema para ACTUALIZAR: base parcial
+// 3. Schema para ACTUALIZAR: base parcial (sin estado)
 const updateQuejaSchema = quejaBaseSchema.partial();
 
 // 4. Schema para QUERY
@@ -96,7 +92,7 @@ const listQuejaSchema = z.object({
   sortBy: z.enum(["fecha", "num_reporte", "prioridad", "estado"]).default("fecha"),
   sortOrder: z.enum(["ASC", "DESC"]).default("DESC"),
   search: z.string().optional(),
-  estado: z.enum(["Abierta", "Probada", "Pendiente", "Asignada", "Resuelta", "Cerrada"]).optional(),
+  estado: z.enum(["Abierta", "Probada", "Pendiente", "Asignada", "Resuelta", "Cerrada", "Completada"]).optional(),
   id_tipoqueja: z.coerce.number().int().optional().nullable(),
   fecha_desde: z.string().datetime().optional().nullable(),
   fecha_hasta: z.string().datetime().optional().nullable(),
@@ -107,25 +103,10 @@ const cerrarQuejaSchema = z.object({
   fechaok: z.coerce.date(),
 });
 
-const validTransitions = {
-  Abierta: ["Probada"],
-  Probada: ["Asignada", "Resuelta"],
-  Asignada: ["Pendiente", "Resuelta"],
-  Pendiente: ["Asignada", "Resuelta"],
-  Resuelta: ["Cerrada"],
-  Cerrada: [], // Terminal
-};
-
-const validateStateTransition = (current, next) => {
-  if (!validTransitions[current]?.includes(next)) {
-    throw new AppError(`Transición inválida: ${current} → ${next}`, 400);
-  }
-};
-
 module.exports = {
   createQuejaSchema,
   updateQuejaSchema,
   listQuejaSchema,
   cerrarQuejaSchema,
-  validateStateTransition,
+  validateStateTransition: validateStateTransitionFn,
 };
