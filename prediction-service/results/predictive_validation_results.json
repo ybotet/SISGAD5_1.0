@@ -1,0 +1,75 @@
+{
+  "fecha_ejecucion": "2026-12-11T11:52:09",
+  "modelos": [
+    {
+      "nombre": "demanda_prophet",
+      "algoritmo": "Prophet",
+      "metrica": "MAE %",
+      "valor": 11.47,
+      "umbral": 15.0,
+      "veredicto": "PASS",
+      "train_size": 292,
+      "test_size": 73
+    },
+    {
+      "nombre": "demanda_arima",
+      "algoritmo": "ARIMA",
+      "metrica": "MAE %",
+      "valor": 17.92,
+      "umbral": 15.0,
+      "veredicto": "FAIL",
+      "train_size": 292,
+      "test_size": 73
+    },
+    {
+      "nombre": "tiempo_resolucion",
+      "algoritmo": "XGBoost Regressor",
+      "metrica": "MAE %",
+      "valor": 16.46,
+      "umbral": 20.0,
+      "veredicto": "PASS",
+      "train_size": 1600,
+      "test_size": 400
+    },
+    {
+      "nombre": "anomalias",
+      "algoritmo": "IsolationForest",
+      "metrica": "Precision",
+      "valor": 52.33,
+      "umbral": 85.0,
+      "veredicto": "FAIL",
+      "train_size": 3000,
+      "test_size": 0
+    },
+    {
+      "nombre": "prioridad_quejas",
+      "algoritmo": "RandomForest",
+      "metrica": "Accuracy",
+      "valor": 99.25,
+      "umbral": 80.0,
+      "veredicto": "PASS",
+      "train_size": 1600,
+      "test_size": 400
+    },
+    {
+      "nombre": "fallos_infraestructura",
+      "algoritmo": "XGBoost Classifier",
+      "metrica": "Recall",
+      "valor": 67.26,
+      "umbral": 75.0,
+      "veredicto": "FAIL",
+      "train_size": 2000,
+      "test_size": 500
+    },
+    {
+      "nombre": "fallos_rf",
+      "algoritmo": "RandomForest",
+      "metrica": "Recall",
+      "valor": 61.5,
+      "umbral": 75.0,
+      "veredicto": "FAIL",
+      "train_size": 2000,
+      "test_size": 500
+    }
+  ]
+}
