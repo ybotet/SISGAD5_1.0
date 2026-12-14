@@ -33,3 +33,26 @@ type ConsumoDetalle struct {
 func (ConsumoDetalle) TableName() string {
 	return "tb_consumo_detalle"
 }
+
+// ConsumoRequest es el payload de entrada para crear un consumo (incluye id_queja para callback, no persistido)
+type ConsumoRequest struct {
+	IDTrabajo     int             `json:"id_trabajo" binding:"required"`
+	IDTrabajador  int             `json:"id_trabajador" binding:"required"`
+	FechaConsumo  *time.Time      `json:"fecha_consumo,omitempty"`
+	Observaciones string          `json:"observaciones"`
+	IDCreadoPor   *int            `json:"id_creado_por,omitempty"`
+	Detalles      []ConsumoDetalle `json:"detalles" binding:"required,min=1"`
+	// IDQueja es SOLO para callback al Gateway, NO se persiste en BD
+	IDQueja *int `json:"id_queja,omitempty" gorm:"-"`
+}
+
+// ToConsumo convierte el request al modelo persistido
+func (r *ConsumoRequest) ToConsumo() *Consumo {
+	return &Consumo{
+		IDTrabajo:     r.IDTrabajo,
+		IDTrabajador:  r.IDTrabajador,
+		FechaConsumo:  time.Time{},
+		Observaciones: r.Observaciones,
+		Detalles:      r.Detalles,
+	}
+}

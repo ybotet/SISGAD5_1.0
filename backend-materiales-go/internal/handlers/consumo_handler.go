@@ -14,42 +14,72 @@ import (
 )
 
 type ConsumoHandler struct {
-    service *services.ConsumoService
+	service *services.ConsumoService
 }
 
 func NewConsumoHandler(service *services.ConsumoService) *ConsumoHandler {
-    return &ConsumoHandler{
-        service: service,
-    }
+	return &ConsumoHandler{
+		service: service,
+	}
 }
 
 // CrearConsumo godoc
 // @Summary Registra un consumo de materiales en un trabajo
 // @Tags Consumos
 // @Accept json
-// @Param consumo body models.Consumo true "Datos del consumo (con detalles)"
+// @Param consumo body models.ConsumoRequest true "Datos del consumo (con detalles, id_queja opcional)"
 // @Success 201 {object} models.Consumo
 // @Failure 400 {string} string "Error de validación"
 // @Failure 500 {string} string "Error interno"
 // @Router /consumos [post]
 func (h *ConsumoHandler) CrearConsumo(w http.ResponseWriter, r *http.Request) {
-    var consumo models.Consumo
-    
-    if err := json.NewDecoder(r.Body).Decode(&consumo); err != nil {
-        http.Error(w, "JSON inválido: "+err.Error(), http.StatusBadRequest)
-        return
-    }
+	var req models.ConsumoRequest
 
-    if err := h.service.CrearConsumo(&consumo); err != nil {
-        http.Error(w, err.Error(), http.StatusBadRequest)
-        return
-    }
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "JSON inválido: "+err.Error(), http.StatusBadRequest)
+		return
+	}
 
-    metrics.IncConsumos()
+	// Validaciones básicas del request
+	if req.IDTrabajo <= 0 {
+		http.Error(w, "id_trabajo es requerido y debe ser > 0", http.StatusBadRequest)
+		return
+	}
+	if req.IDTrabajador <= 0 {
+		http.Error(w, "id_trabajador es requerido y debe ser > 0", http.StatusBadRequest)
+		return
+	}
+	if len(req.Detalles) == 0 {
+		http.Error(w, "el consumo debe tener al menos un material", http.StatusBadRequest)
+		return
+	}
 
-    w.Header().Set("Content-Type", "application/json")
-    w.WriteHeader(http.StatusCreated)
-    json.NewEncoder(w).Encode(consumo)
+	result, err := h.service.CrearConsumoConCallback(&req)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	metrics.IncConsumos()
+
+	// Responder con el consumo creado y el resultado del callback
+	// El consumo creado está en el repo, necesitamos recuperarlo para devolver el ID
+	// Por ahora devolvemos el resultado del callback + info básica
+	response := map[string]interface{}{
+		"id_trabajo":       req.IDTrabajo,
+		"id_trabajador":    req.IDTrabajador,
+		"fecha_consumo":    req.FechaConsumo,
+		"observaciones":    req.Observaciones,
+		"detalles":         req.Detalles,
+		"queja_completada": result.QuejaCompletada,
+	}
+	if result.Advertencia != "" {
+		response["advertencia"] = result.Advertencia
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	json.NewEncoder(w).Encode(response)
 }
 
 // ListarPorTrabajo godoc

@@ -146,6 +146,36 @@ func (r *AsignacionRepository) ObtenerAsignacionesPorTrabajador(trabajadorID int
 	return asignaciones, nil
 }
 
+// ObtenerAsignacionesPorTrabajo lista asignaciones vinculadas a un trabajo específico
+func (r *AsignacionRepository) ObtenerAsignacionesPorTrabajo(trabajoID int) ([]models.Asignacion, error) {
+	var asignaciones []models.Asignacion
+	
+	query := `
+		SELECT 
+			id_asignacion, id_trabajador, fecha_asignacion, 
+			id_trabajo, observaciones, created_at, updated_at
+		FROM tb_asignaciones
+		WHERE id_trabajo = $1
+		ORDER BY fecha_asignacion DESC
+	`
+	
+	err := r.db.Raw(query, trabajoID).Scan(&asignaciones).Error
+	if err != nil {
+		return nil, fmt.Errorf("error obteniendo asignaciones por trabajo: %w", err)
+	}
+	
+	// Cargar detalles y materiales para cada asignación
+	for i := range asignaciones {
+		detalles, err := r.obtenerDetallesPorAsignacion(asignaciones[i].ID)
+		if err != nil {
+			return nil, fmt.Errorf("error cargando detalles: %w", err)
+		}
+		asignaciones[i].Detalles = detalles
+	}
+	
+	return asignaciones, nil
+}
+
 // ObtenerAsignacionPorID devuelve una asignación por ID con sus detalles
 // ObtenerAsignacionPorID devuelve una asignación por ID con sus detalles
 func (r *AsignacionRepository) ObtenerAsignacionPorID(id int) (*models.Asignacion, error) {

@@ -70,6 +70,14 @@ router.patch("/:id/cerrar", tienePermiso("quejas.cerrar"), QuejaController.cerra
  */
 router.patch("/:id/completar", tienePermiso("quejas.completar"), QuejaController.completar);
 
+/**
+ * @route   PATCH /api/mp/queja/completar-por-trabajo/:id_trabajo
+ * @desc    Completar Queja por trabajo (callback desde Materials)
+ * @access  Permiso: quejas.completar
+ * Body: { id_queja, origen, tipo }
+ */
+router.patch("/completar-por-trabajo/:id_trabajo", tienePermiso("quejas.completar"), QuejaController.completarPorTrabajo);
+
 // NOTE: quejas.asignar route documented pending (TASK-B-22 saga) — controller.asignar not yet implemented
 
 /**

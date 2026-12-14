@@ -409,6 +409,18 @@ const TrabajoController = {
           ? normalizeToDbDateTime(fechaFin)
           : normalizeToDbDateTime(new Date());
 
+        // INC-19: Validar que fechaFin >= fechaInicio (trabajo.fecha)
+        if (trabajo.fecha) {
+          const inicioMs = new Date(trabajo.fecha).getTime();
+          const finMs = new Date(fechaFinNormalizada).getTime();
+          if (!isNaN(inicioMs) && !isNaN(finMs) && finMs < inicioMs) {
+            await t.rollback();
+            return next(
+              apiError.badRequest("La fecha de fin (fechaFin) no puede ser anterior a la fecha de inicio del trabajo."),
+            );
+          }
+        }
+
         // Duración real (h) calculada a partir de la fecha de inicio del trabajo
         // (`trabajo.fecha`, que mientras está abierto = fechaInicio) y la fechaFin.
         // No se admite como entrada del cliente: se deriva siempre aquí.
@@ -503,13 +515,29 @@ const TrabajoController = {
     try {
       const { id } = req.params;
 
-      const existing = await Trabajo.findByPk(id, { transaction: t });
+      const existing = await Trabajo.findByPk(id, {
+        include: [{ association: "tb_clave", attributes: ["clave", "es_pendiente"] }],
+        transaction: t,
+      });
       if (!existing) {
         await t.rollback();
         return next(apiError.notFound("Trabajo"));
       }
 
-      const estadoEliminado = existing.estado;
+      // INC-14: No permitir borrado físico si el trabajo está en estado activo (no Cerrado/Anulado)
+      // Trabajos con estado "Abierto" o "Resuelto" no se pueden borrar; solo "Pendiente" (anulado) o sin trabajo asociado
+      const claveTrabajo = existing.tb_clave?.clave || "";
+      const estadosActivosTrabajo = ["ABIERTO", "RESUELTO"];
+      if (estadosActivosTrabajo.includes(claveTrabajo)) {
+        await t.rollback();
+        return next(
+          apiError.conflict(
+            `No se puede eliminar el trabajo: está en estado "${claveTrabajo}" (estado activo). Solo se pueden borrar trabajos anulados (Pendiente) o sin estado asignado.`,
+          ),
+        );
+      }
+
+      const estadoEliminado = claveTrabajo || existing.estado;
       const idQueja = existing.id_queja;
 
       // limpiar flujo asociado antes de eliminar

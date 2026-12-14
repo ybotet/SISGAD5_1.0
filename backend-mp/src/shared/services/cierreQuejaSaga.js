@@ -115,7 +115,6 @@ class CierreQuejaSaga {
       },
       {
         where: { id_queja: parseInt(quejaId) },
-        validate: false,
         individualHooks: false,
         transaction,
       },

@@ -61,6 +61,12 @@ func (h *AsignacionHandler) CrearAsignacion(w http.ResponseWriter, r *http.Reque
 }
 
 func (h *AsignacionHandler) ListarAsignaciones(w http.ResponseWriter, r *http.Request) {
+    // Si viene trabajo_id, delegar a ListarPorTrabajo
+    if trabajoIDStr := r.URL.Query().Get("trabajo_id"); trabajoIDStr != "" {
+        h.ListarPorTrabajo(w, r)
+        return
+    }
+    
     asignaciones, err := h.service.ListarAsignaciones()
     if err != nil {
         http.Error(w, "Error obteniendo asignaciones: "+err.Error(), http.StatusInternalServerError)
@@ -88,6 +94,42 @@ func (h *AsignacionHandler) ListarPorTrabajador(w http.ResponseWriter, r *http.R
     }
 
     asignaciones, err := h.service.ObtenerAsignacionesPorTrabajador(trabajadorID)
+    if err != nil {
+        http.Error(w, err.Error(), http.StatusInternalServerError)
+        return
+    }
+
+    // Asegurar que no devolvemos null
+    if asignaciones == nil {
+        asignaciones = []models.Asignacion{}
+    }
+
+    w.Header().Set("Content-Type", "application/json")
+    json.NewEncoder(w).Encode(asignaciones)
+}
+
+// ListarPorTrabajo godoc
+// @Summary Lista asignaciones vinculadas a un trabajo
+// @Tags Asignaciones
+// @Param trabajo_id query int true "ID del trabajo"
+// @Success 200 {array} models.Asignacion
+// @Failure 400 {string} string "trabajo_id requerido"
+// @Failure 500 {string} string "Error interno"
+// @Router /asignaciones [get]
+func (h *AsignacionHandler) ListarPorTrabajo(w http.ResponseWriter, r *http.Request) {
+    trabajoIDStr := r.URL.Query().Get("trabajo_id")
+    if trabajoIDStr == "" {
+        http.Error(w, "trabajo_id es requerido", http.StatusBadRequest)
+        return
+    }
+    
+    trabajoID, err := strconv.Atoi(trabajoIDStr)
+    if err != nil {
+        http.Error(w, "trabajo_id inválido", http.StatusBadRequest)
+        return
+    }
+
+    asignaciones, err := h.service.ObtenerAsignacionesPorTrabajo(trabajoID)
     if err != nil {
         http.Error(w, err.Error(), http.StatusInternalServerError)
         return

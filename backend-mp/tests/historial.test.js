@@ -7,6 +7,12 @@ jest.mock("../src/shared/config/database", () => ({
     sync: jest.fn().mockResolvedValue(true),
     query: jest.fn().mockResolvedValue([[]]),
     close: jest.fn().mockResolvedValue(true),
+    QueryTypes: {
+      SELECT: "SELECT",
+      INSERT: "INSERT",
+      UPDATE: "UPDATE",
+      DELETE: "DELETE",
+    },
   },
   testConnection: jest.fn().mockResolvedValue(true),
   setupPostgresTimezone: jest.fn().mockResolvedValue(true),
@@ -79,6 +85,7 @@ const mockModelInstance = (overrides = {}) => ({
 });
 
 const { getHistorial } = require("../src/features/historial/HistorialService");
+const { sequelize } = require("../src/shared/config/database");
 
 describe("Historial service (unit)", () => {
   beforeEach(() => {
@@ -88,6 +95,8 @@ describe("Historial service (unit)", () => {
     models.Queja.findAll.mockResolvedValue([]);
     models.Movimiento.findAll.mockResolvedValue([]);
     models.Recorrido.findAll.mockResolvedValue([]);
+    // Mock sequelize.query para las nuevas consultas (auditoría, pruebas, trabajos)
+    sequelize.query.mockResolvedValue([]);
   });
 
   it("telefono: devuelve eventos ordenados por fecha desc", async () => {
@@ -106,6 +115,8 @@ describe("Historial service (unit)", () => {
     models.Queja.findAll.mockImplementationOnce(() => Promise.resolve([quejaMock]));
     models.Movimiento.findAll.mockImplementationOnce(() => Promise.resolve([movimientoMock]));
     models.Recorrido.findAll.mockImplementationOnce(() => Promise.resolve([recorridoMock]));
+    // Las consultas de auditoría/pruebas/trabajos devuelven vacío
+    sequelize.query.mockResolvedValue([]);
 
     const result = await getHistorial("telefono", 1, { models });
     expect(result.entidad).toBe("telefono");
@@ -129,6 +140,7 @@ describe("Historial service (unit)", () => {
     models.Queja.findAll.mockImplementationOnce(() => Promise.resolve([quejaMock]));
     models.Movimiento.findAll.mockImplementationOnce(() => Promise.resolve([movimientoMock]));
     models.Recorrido.findAll.mockResolvedValue([]);
+    sequelize.query.mockResolvedValue([]);
 
     const result = await getHistorial("linea", 1, { models });
     expect(result.entidad).toBe("linea");
@@ -148,6 +160,7 @@ describe("Historial service (unit)", () => {
     models.Queja.findAll.mockImplementationOnce(() => Promise.resolve([quejaMock]));
     models.Movimiento.findAll.mockResolvedValue([]);
     models.Recorrido.findAll.mockResolvedValue([]);
+    sequelize.query.mockResolvedValue([]);
 
     const result = await getHistorial("pizarra", 1, { models });
     expect(result.entidad).toBe("pizarra");
@@ -159,6 +172,95 @@ describe("Historial service (unit)", () => {
     models.Telefono.findByPk.mockResolvedValue(null);
     await expect(getHistorial("telefono", 999, { models })).rejects.toThrow();
   });
+
+  it("telefono: ciclo completo (crear → probar → asignar → resolver → cerrar → completar) devuelve timeline completo", async () => {
+    const telefonoMock = mockModelInstance({ id_telefono: 1, telefono: "1234567" });
+    models.Telefono.findByPk.mockResolvedValue(telefonoMock);
+
+    // Mock modelos básicos
+    models.Queja.findAll.mockResolvedValue([]);
+    models.Movimiento.findAll.mockResolvedValue([]);
+    models.Recorrido.findAll.mockResolvedValue([]);
+
+    // Mock auditoría - transiciones de estado de la queja
+    const auditoriaMock = [
+      { id_auditoria: 1, entidad: "Queja", id_entidad: 100, accion: "CREATE", desde_estado: null, hacia_estado: "Abierta", usuario_id: 1, detalle: { num_reporte: "REP-001" }, ip: "127.0.0.1", created_at: "2025-01-01T10:00:00Z" },
+      { id_auditoria: 2, entidad: "Queja", id_entidad: 100, accion: "ESTADO", desde_estado: "Abierta", hacia_estado: "Probada", usuario_id: 1, detalle: { id_prueba: 1 }, ip: "127.0.0.1", created_at: "2025-01-01T11:00:00Z" },
+      { id_auditoria: 3, entidad: "Queja", id_entidad: 100, accion: "ESTADO", desde_estado: "Probada", hacia_estado: "Resuelta", usuario_id: 1, detalle: { id_prueba: 1 }, ip: "127.0.0.1", created_at: "2025-01-01T11:05:00Z" },
+      { id_auditoria: 4, entidad: "Queja", id_entidad: 100, accion: "ESTADO", desde_estado: "Resuelta", hacia_estado: "Asignada", usuario_id: 1, detalle: { id_asignacion: 1, id_trabajo: 10 }, ip: "127.0.0.1", created_at: "2025-01-01T12:00:00Z" },
+      { id_auditoria: 5, entidad: "Trabajo", id_entidad: 10, accion: "CREATE", desde_estado: null, hacia_estado: "Abierto", usuario_id: 1, detalle: { origen: "asignacion", id_asignacion: 1, id_queja: 100, trabajadores: [5] }, ip: "127.0.0.1", created_at: "2025-01-01T12:00:00Z" },
+      { id_auditoria: 6, entidad: "Trabajo", id_entidad: 10, accion: "ESTADO", desde_estado: "Abierto", hacia_estado: "Resuelto", usuario_id: 1, detalle: { id_queja: 100, resultado: "completado", duracionReal: 2.5 }, ip: "127.0.0.1", created_at: "2025-01-01T14:30:00Z" },
+      { id_auditoria: 7, entidad: "Queja", id_entidad: 100, accion: "ESTADO", desde_estado: "Asignada", hacia_estado: "Resuelta", usuario_id: 1, detalle: { id_trabajo: 10, resultado: "completado" }, ip: "127.0.0.1", created_at: "2025-01-01T14:30:00Z" },
+      { id_auditoria: 8, entidad: "Queja", id_entidad: 100, accion: "CERRAR", desde_estado: "Resuelta", hacia_estado: "Cerrada", usuario_id: 1, detalle: { id_clavecierre: 1, fechaok: "2025-01-01 15:00:00" }, ip: "127.0.0.1", created_at: "2025-01-01T15:00:00Z" },
+      { id_auditoria: 9, entidad: "Queja", id_entidad: 100, accion: "COMPLETAR", desde_estado: "Cerrada", hacia_estado: "Completada", usuario_id: 1, detalle: { consumoRegistrado: true, declaracionSinMateriales: false }, ip: "127.0.0.1", created_at: "2025-01-01T16:00:00Z" },
+    ];
+    sequelize.query.mockImplementation((sql) => {
+      if (sql.includes("FROM tb_auditoria")) {
+        return Promise.resolve(auditoriaMock);
+      }
+      return Promise.resolve([]);
+    });
+
+    // Mock pruebas - prueba que transicionó Abierta → Probada → Resuelta
+    const pruebasMock = [
+      { id_prueba: 1, id_queja: 100, fecha: "2025-01-01T11:00:00Z", id_clave: 1, id_resultado: 1, id_trabajador: 5, id_cable: 1, created_at: "2025-01-01T11:00:00Z", updated_at: "2025-01-01T11:00:00Z" },
+    ];
+    // We need to mock the second call to sequelize.query for pruebas
+    let queryCallCount = 0;
+    sequelize.query.mockImplementation((sql) => {
+      queryCallCount++;
+      if (sql.includes("FROM tb_auditoria")) {
+        return Promise.resolve(auditoriaMock);
+      }
+      if (sql.includes("FROM tb_prueba")) {
+        return Promise.resolve(pruebasMock);
+      }
+      if (sql.includes("FROM tb_trabajo")) {
+        return Promise.resolve([
+          { id_trabajo: 10, id_queja: 100, fecha: "2025-01-01T12:00:00Z", estado: "Resuelto", probador: 5, observaciones: "Test completado", duracionReal: 2.5, created_at: "2025-01-01T12:00:00Z", updated_at: "2025-01-01T14:30:00Z" },
+        ]);
+      }
+      return Promise.resolve([]);
+    });
+
+    const result = await getHistorial("telefono", 1, { models });
+
+    expect(result.entidad).toBe("telefono");
+    expect(result.id).toBe(1);
+
+    // Debe tener eventos de auditoría (9 transiciones)
+    const auditoriaEventos = result.eventos.filter((e) => e.tipo === "auditoria");
+    expect(auditoriaEventos.length).toBeGreaterThanOrEqual(8); // Al menos las 8 transiciones clave
+
+    // Debe tener eventos de prueba
+    const pruebaEventos = result.eventos.filter((e) => e.tipo === "prueba");
+    expect(pruebaEventos.length).toBe(1);
+    expect(pruebaEventos[0].id_prueba).toBe(1);
+    expect(pruebaEventos[0].id_clave).toBe(1);
+
+    // Debe tener eventos de trabajo
+    const trabajoEventos = result.eventos.filter((e) => e.tipo === "trabajo");
+    expect(trabajoEventos.length).toBe(1);
+    expect(trabajoEventos[0].id_trabajo).toBe(10);
+    expect(trabajoEventos[0].duracionReal).toBe(2.5);
+
+    // Verificar orden cronológico (más reciente primero)
+    const fechas = result.eventos.map((e) => new Date(e.fecha).getTime());
+    for (let i = 1; i < fechas.length; i++) {
+      expect(fechas[i - 1]).toBeGreaterThanOrEqual(fechas[i]);
+    }
+
+    // Verificar transiciones clave están presentes
+    const transiciones = auditoriaEventos.map((e) => `${e.desde_estado || "—"}→${e.hacia_estado || e.accion}`);
+    expect(transiciones).toContain("—→Abierta"); // Creación (primera transición hacia Abierta)
+    expect(transiciones).toContain("Abierta→Probada");
+    expect(transiciones).toContain("Probada→Resuelta");
+    expect(transiciones).toContain("Resuelta→Asignada");
+    expect(transiciones).toContain("Abierto→Resuelto"); // Trabajo
+    expect(transiciones).toContain("Asignada→Resuelta");
+    expect(transiciones).toContain("Resuelta→Cerrada");
+    expect(transiciones).toContain("Cerrada→Completada");
+  });
 });
 
 describe("Historial endpoints (supertest)", () => {
@@ -166,6 +268,7 @@ describe("Historial endpoints (supertest)", () => {
     models.Telefono.findByPk.mockResolvedValue(null);
     models.Linea.findByPk.mockResolvedValue(null);
     models.Pizarra.findByPk.mockResolvedValue(null);
+    sequelize.query.mockResolvedValue([]);
   });
 
   it("GET /api/mp/telefono/:id/historial → 404 si no existe", async () => {

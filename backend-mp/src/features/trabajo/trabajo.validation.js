@@ -56,7 +56,7 @@ const resolverTrabajoSchema = z.object({
   resultado: z.enum(["completado", "pendiente"]),
   fechaFin: z.string().refine((val) => !isNaN(Date.parse(val))).optional().nullable(),
   observaciones: z.string().optional().nullable(),
-  duracionReal: z.union([z.number(), z.string()]).optional().nullable(),
+  // duracionReal: ELIMINADA - el servidor la calcula, no el cliente (INC-19)
 });
 
 module.exports = {
