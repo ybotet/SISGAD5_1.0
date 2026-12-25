@@ -52,9 +52,31 @@ const { MaterialesService } = require("../src/shared/services/materialesService"
 const { CierreQuejaSaga } = require("../src/shared/services/cierreQuejaSaga");
 const features = require("../src/features");
 
+// Helper para mock fetch
+const mockFetch = (responses) => {
+  global.fetch = jest.fn((url) => {
+    const match = responses.find((r) => url.includes(r.urlContains));
+    if (match) {
+      return Promise.resolve({
+        ok: match.ok,
+        status: match.status || 200,
+        json: () => Promise.resolve(match.body || {}),
+        text: () => Promise.resolve(match.errorText || ""),
+      });
+    }
+    return Promise.resolve({
+      ok: false,
+      status: 404,
+      json: () => Promise.resolve({}),
+      text: () => Promise.resolve("Not Found"),
+    });
+  });
+};
+
 describe("CierreQuejaSaga", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    global.fetch = jest.fn();
   });
 
   it("retorna compensación QUEJA_NO_ENCONTRADA cuando no existe la queja", async () => {
@@ -119,70 +141,106 @@ describe("CierreQuejaSaga", () => {
     features.Queja.update.mockResolvedValue([1]);
     features.Trabajo.findAll.mockResolvedValue([]);
 
-    const mockService = { registrarConsumo: jest.fn() };
-    const saga = new CierreQuejaSaga({ materialesService: mockService });
+    const saga = new CierreQuejaSaga();
     const result = await saga.execute(1, {
       id_clavecierre: 1,
       fechaok: "2026-01-01 12:00:00",
       userId: 1,
       token: "token",
+      req: { ip: "127.0.0.1" },
     });
 
     expect(result.success).toBe(true);
     expect(result.queja).toEqual(savedQueja);
     expect(result.consumo).toBeNull();
     expect(result.trabajos).toHaveLength(0);
-    expect(mockService.registrarConsumo).not.toHaveBeenCalled();
   });
 
   it("cierra queja con trabajos, llama a Materials, retorna success con consumo", async () => {
     const savedQueja = { id_queja: 1, estado: "Cerrada" };
     features.Queja.findByPk
-      .mockResolvedValueOnce({ id_queja: 1, estado: "Probada", id_telefono: null, id_linea: null, id_pizarra: null, fecha: "2026-01-01 00:00:00" })
+      .mockResolvedValueOnce({ id_queja: 1, estado: "Resuelta", id_telefono: null, id_linea: null, id_pizarra: null, fecha: "2026-01-01 00:00:00" })
       .mockResolvedValueOnce(savedQueja);
     features.Queja.update.mockResolvedValue([1]);
-    features.Trabajo.findAll.mockResolvedValue([{ id_trabajo: 10, id_trabajador: 5, fecha: "2026-01-01 00:00:00", observaciones: "test" }]);
+    features.Trabajo.findAll.mockResolvedValue([{ id_trabajo: 10, probador: 5, fecha: "2026-01-01 00:00:00", observaciones: "test" }]);
 
-    const mockService = { registrarConsumo: jest.fn().mockResolvedValue({ id: 100, id_trabajo: 10 }) };
-    const saga = new CierreQuejaSaga({ materialesService: mockService });
+    // Mock fetch para Materials service
+    mockFetch([
+      {
+        urlContains: "/api/materiales/asignaciones?trabajo_id=10",
+        ok: true,
+        body: [{ id_asignacion: 1, detalles: [{ id_material: 1, cantidad: 2, costo_unitario: 10 }] }],
+      },
+      {
+        urlContains: "/api/materiales/consumos",
+        ok: true,
+        body: { id: 100, id_trabajo: 10 },
+      },
+    ]);
+
+    const saga = new CierreQuejaSaga();
     const result = await saga.execute(1, {
       id_clavecierre: 1,
       fechaok: "2026-01-01 12:00:00",
       userId: 1,
       token: "bearer-token",
+      req: { ip: "127.0.0.1" },
     });
 
     expect(result.success).toBe(true);
     expect(result.queja).toEqual(savedQueja);
-    expect(result.consumo).toEqual({ id: 100, id_trabajo: 10 });
-    expect(mockService.registrarConsumo).toHaveBeenCalledWith(
+    // La saga devuelve un array de consumos creados
+    expect(result.consumo).toEqual([{ id: 100, id_trabajo: 10 }]);
+    // Verificar que fetch fue llamado para consumos
+    expect(global.fetch).toHaveBeenCalledWith(
+      expect.stringContaining("/api/materiales/consumos"),
       expect.objectContaining({
-        id_trabajo: 10,
-        id_trabajador: 5,
+        method: "POST",
+        headers: expect.objectContaining({
+          Authorization: "Bearer bearer-token",
+        }),
       }),
-      "bearer-token",
     );
   });
 
-  it("compensa revertiendo cierre cuando Materials falla", async () => {
+  it("cierra la queja pero registra compensación informativa cuando Materials falla (post-cierre)", async () => {
     const savedQueja = { id_queja: 1, estado: "Cerrada" };
     features.Queja.findByPk
       .mockResolvedValueOnce({ id_queja: 1, estado: "Resuelta", id_telefono: null, id_linea: null, id_pizarra: null, fecha: "2026-01-01 00:00:00" })
       .mockResolvedValueOnce(savedQueja);
     features.Queja.update.mockResolvedValue([1]);
-    features.Trabajo.findAll.mockResolvedValue([{ id_trabajo: 10, id_trabajador: 5, fecha: "2026-01-01 00:00:00", observaciones: "test" }]);
+    features.Trabajo.findAll.mockResolvedValue([{ id_trabajo: 10, probador: 5, fecha: "2026-01-01 00:00:00", observaciones: "test" }]);
 
-    const mockService = { registrarConsumo: jest.fn().mockRejectedValue(new Error("Connection refused")) };
-    const saga = new CierreQuejaSaga({ materialesService: mockService });
+    // Mock fetch que falla en la creación del consumo
+    mockFetch([
+      {
+        urlContains: "/api/materiales/asignaciones?trabajo_id=10",
+        ok: true,
+        body: [{ id_asignacion: 1, detalles: [{ id_material: 1, cantidad: 2, costo_unitario: 10 }] }],
+      },
+      {
+        urlContains: "/api/materiales/consumos",
+        ok: false,
+        status: 500,
+        errorText: "Internal Server Error",
+      },
+    ]);
+
+    const saga = new CierreQuejaSaga();
     const result = await saga.execute(1, {
       id_clavecierre: 1,
       fechaok: "2026-01-01 12:00:00",
       userId: 1,
       token: "token",
+      req: { ip: "127.0.0.1" },
     });
 
-    expect(result.success).toBe(false);
-    expect(result.compensacion.motivo).toBe("MATERIALES_FALLA");
-    expect(features.Queja.update).toHaveBeenCalled();
+    // La saga YA NO revierte el cierre. El cierre se comitea, pero se registra compensación informativa.
+    expect(result.success).toBe(true); // El cierre tuvo éxito
+    expect(result.queja).toEqual(savedQueja);
+    expect(result.compensacion).toBeDefined();
+    expect(result.compensacion.motivo).toBe("MATERIALES_FALLA_POST_CIERRE");
+    expect(result.compensacion.accion).toBe("MANUAL_REQUIRED");
+    expect(result.consumo).toBeNull(); // No se pudo registrar consumo
   });
 });

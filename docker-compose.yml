@@ -1,18 +1,16 @@
-version: "3.8"
-
 services:
   postgres:
     image: postgres:17-alpine
     container_name: sisgad5-postgres
     environment:
-      POSTGRES_DB: sisgad5-users
+      POSTGRES_DB: postgres
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./backup:/docker-entrypoint-initdb.d
+      - ./scripts/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh
     networks:
       - sisgad5-network
     healthcheck:
@@ -137,7 +135,7 @@ services:
     restart: unless-stopped
 
   mlflow:
-    image: ghcr.io/mlflow/mlflow:2.14.0
+    image: ghcr.io/mlflow/mlflow:latest
     container_name: sisgad5-mlflow
     ports:
       - "5006:5006"

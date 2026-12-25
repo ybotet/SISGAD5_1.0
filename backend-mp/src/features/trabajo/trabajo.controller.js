@@ -142,24 +142,26 @@ const TrabajoController = {
       const t = await Trabajo.sequelize.transaction();
       try {
         const { trabajadores, ...trabajoData } = req.body;
-        //Comprobar que la queja esta en estado "Asignada"
+
+        // Comprobar que la queja existe y está en estado válido para crear trabajo (solo validación)
         const queja = await Queja.findOne({
           where: { id_queja: trabajoData.id_queja },
           transaction: t,
         });
-        //la queja solo pouede estar en estado "Asignada" o "Pendiente" para crear un trabajo
-        if (queja.estado !== "Asignada" && queja.estado !== "Pendiente") {
+        if (!queja) {
           await t.rollback();
-          return next(
-            apiError.badRequest(
-              "La queja debe estar en estado 'Asignada' o 'Pendiente' para crear un trabajo",
-            ),
-          );
+          return next(apiError.notFound("Queja"));
         }
+        // Nota: POST /trabajo legacy solo crea trabajo ABIERTO. No modifica el estado de la queja.
+        // Las transiciones Asignada/Pendiente -> Resuelta/Pendiente se hacen vía PATCH /trabajo/:id/resolver.
 
         if (trabajoData.fecha) {
           trabajoData.fecha = normalizeToDbDateTime(trabajoData.fecha);
         }
+
+        // Forzar estado ABIERTO (clave ABIERTO) para trabajos creados por esta vía legacy
+        const idAbierto = await getEstadoClave("ABIERTO");
+        trabajoData.estado = idAbierto;
 
         console.log("📝 Datos recibidos:", { trabajoData, trabajadores });
 
@@ -177,19 +179,6 @@ const TrabajoController = {
           await TrabajoTrabajadores.bulkCreate(trabajadoresData, { transaction: t });
           console.log("✅ Trabajadores asociados creados");
         }
-
-        let clave = await Clave.findByPk(trabajoData.estado, { transaction: t });
-        console.log("🔍 Clave encontrada:", clave ? clave.clave : "No encontrada");
-
-        await Queja.update(
-          { estado: clave && clave.es_pendiente === false ? "Resuelta" : "Pendiente" },
-          {
-            where: { id_queja: data.id_queja },
-            validate: false,
-            individualHooks: false,
-            transaction: t,
-          },
-        );
 
         // ✅ CORREGIDO: usar el alias correcto "tb_trabajo_trabajadores"
         const trabajoCompleto = await Trabajo.findByPk(data.id_trabajo, {
@@ -255,6 +244,14 @@ const TrabajoController = {
       try {
         const { id } = req.params;
         const { trabajadores, ...updateData } = req.body;
+
+        // El campo 'estado' no se permite en PUT genérico.
+        // Los cambios de estado de trabajo se realizan solo vía PATCH /trabajo/:id/resolver
+        if (updateData.estado) {
+          await t.rollback();
+          return next(apiError.badRequest("ERROR.ESTADO.NO_PERMITIDO_EN_UPDATE"));
+        }
+
         if (updateData.fecha) {
           updateData.fecha = normalizeToDbDateTime(updateData.fecha);
         }
@@ -269,7 +266,6 @@ const TrabajoController = {
 
         // valores antiguos para mantener sincronía del flujo
         const oldQueja = existing.id_queja;
-        const oldClave = existing.estado;
         const oldFecha = existing.fecha;
 
         const [affectedRows, updatedRows] = await Trabajo.update(updateData, {
@@ -314,32 +310,27 @@ const TrabajoController = {
           transaction: t,
         });
 
-        // si cambió la queja/clave/fecha, ajustar arrays en la queja
+        // si cambió la queja/fecha, ajustar arrays en la queja (el estado no cambia en este endpoint)
         if (oldQueja && updatedData) {
-          if (
-            oldQueja !== updatedData.id_queja ||
-            oldClave !== updatedData.estado ||
-            oldFecha !== updatedData.fecha
-          ) {
-            await removeFlowEntry(oldQueja, oldClave, oldFecha);
+          if (oldQueja !== updatedData.id_queja || oldFecha !== updatedData.fecha) {
+            await removeFlowEntry(oldQueja, estadoAnterior, oldFecha);
           }
         }
-        if (updatedData.id_queja && updatedData.estado) {
-          await addFlowEntry(updatedData.id_queja, updatedData.estado, updatedData.fecha);
+        if (updatedData.id_queja) {
+          await addFlowEntry(updatedData.id_queja, estadoAnterior, updatedData.fecha);
         }
 
         const trabajoObj = updatedData.toJSON();
         const trabajadoresAsignados =
           trabajoObj.tb_trabajo_trabajadores?.map((tt) => tt.tb_trabajador) || [];
 
-        // Audit log
-        const accion = updateData.estado && updateData.estado !== estadoAnterior ? "ESTADO" : "UPDATE";
+        // Audit log (estado no cambia en este endpoint)
         await logAuditoria({
           entidad: "Trabajo",
           id_entidad: parseInt(id),
-          accion,
+          accion: "UPDATE",
           desde_estado: estadoAnterior,
-          hacia_estado: updateData.estado || estadoAnterior,
+          hacia_estado: estadoAnterior,
           usuario_id: req.userId,
           detalle: { cambios: Object.keys(updateData).filter((k) => k !== "updated_by") },
           ip: getClientIp(req),
@@ -417,6 +408,18 @@ const TrabajoController = {
         const fechaFinNormalizada = fechaFin
           ? normalizeToDbDateTime(fechaFin)
           : normalizeToDbDateTime(new Date());
+
+        // INC-19: Validar que fechaFin >= fechaInicio (trabajo.fecha)
+        if (trabajo.fecha) {
+          const inicioMs = new Date(trabajo.fecha).getTime();
+          const finMs = new Date(fechaFinNormalizada).getTime();
+          if (!isNaN(inicioMs) && !isNaN(finMs) && finMs < inicioMs) {
+            await t.rollback();
+            return next(
+              apiError.badRequest("La fecha de fin (fechaFin) no puede ser anterior a la fecha de inicio del trabajo."),
+            );
+          }
+        }
 
         // Duración real (h) calculada a partir de la fecha de inicio del trabajo
         // (`trabajo.fecha`, que mientras está abierto = fechaInicio) y la fechaFin.
@@ -512,13 +515,29 @@ const TrabajoController = {
     try {
       const { id } = req.params;
 
-      const existing = await Trabajo.findByPk(id, { transaction: t });
+      const existing = await Trabajo.findByPk(id, {
+        include: [{ association: "tb_clave", attributes: ["clave", "es_pendiente"] }],
+        transaction: t,
+      });
       if (!existing) {
         await t.rollback();
         return next(apiError.notFound("Trabajo"));
       }
 
-      const estadoEliminado = existing.estado;
+      // INC-14: No permitir borrado físico si el trabajo está en estado activo (no Cerrado/Anulado)
+      // Trabajos con estado "Abierto" o "Resuelto" no se pueden borrar; solo "Pendiente" (anulado) o sin trabajo asociado
+      const claveTrabajo = existing.tb_clave?.clave || "";
+      const estadosActivosTrabajo = ["ABIERTO", "RESUELTO"];
+      if (estadosActivosTrabajo.includes(claveTrabajo)) {
+        await t.rollback();
+        return next(
+          apiError.conflict(
+            `No se puede eliminar el trabajo: está en estado "${claveTrabajo}" (estado activo). Solo se pueden borrar trabajos anulados (Pendiente) o sin estado asignado.`,
+          ),
+        );
+      }
+
+      const estadoEliminado = claveTrabajo || existing.estado;
       const idQueja = existing.id_queja;
 
       // limpiar flujo asociado antes de eliminar

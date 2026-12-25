@@ -8,6 +8,10 @@ const {
   listClaveSchema,
 } = require("./clave.validation");
 const validate = require("../../shared/middleware/validate");
+const { logAuditoria, getClientIp } = require("../../shared/services/auditService");
+
+// Claves del sistema protegidas (no se pueden editar ni borrar)
+const CLAVES_SISTEMA_PROTEGIDAS = ["ABIERTO", "RESUELTO", "PEND"];
 
 const ClaveController = {
   /**
@@ -121,6 +125,17 @@ const ClaveController = {
 
         const data = await Clave.create(sanitizedData);
 
+        // Auditoría de creación
+        await logAuditoria({
+          entidad: "Clave",
+          id_entidad: data.id_clave,
+          accion: "CREATE",
+          hacia_estado: data.clave,
+          usuario_id: req.userId || 0,
+          detalle: { descripcion: data.descripcion, es_pendiente: data.es_pendiente, valor_p: data.valor_p },
+          ip: getClientIp(req),
+        });
+
         res.status(201).json({
           success: true,
           data,
@@ -143,7 +158,7 @@ const ClaveController = {
         return next(error);
       }
     },
-  ],
+  ],
 
   /**
    * @desc    Actualizar registro (CON validación Zod parcial)
@@ -156,6 +171,20 @@ const ClaveController = {
       try {
         const { id } = req.params;
 
+        const existing = await Clave.findByPk(id);
+        if (!existing) {
+          return next(apiErrors.notFound("Clave"));
+        }
+
+        // INC-13: Proteger claves del sistema (ABIERTO, RESUELTO, PEND)
+        if (CLAVES_SISTEMA_PROTEGIDAS.includes(existing.clave)) {
+          return next(
+            apiErrors.badRequest(
+              `No se puede modificar la clave del sistema "${existing.clave}".`,
+            ),
+          );
+        }
+
         const [affectedRows] = await Clave.update(req.body, {
           where: { id_clave: id },
         });
@@ -165,6 +194,18 @@ const ClaveController = {
         }
 
         const updatedData = await Clave.findByPk(id);
+
+        // Auditoría de actualización
+        await logAuditoria({
+          entidad: "Clave",
+          id_entidad: parseInt(id),
+          accion: "UPDATE",
+          desde_estado: existing.clave,
+          hacia_estado: updatedData.clave,
+          usuario_id: req.userId || 0,
+          detalle: { cambios: Object.keys(req.body) },
+          ip: getClientIp(req),
+        });
 
         res.json({
           success: true,
@@ -180,7 +221,7 @@ const ClaveController = {
         return next(error);
       }
     },
-  ],
+  ],
 
   /**
    * @desc    Eliminar registro
@@ -191,6 +232,20 @@ const ClaveController = {
     try {
       const { id } = req.params;
 
+      const existing = await Clave.findByPk(id);
+      if (!existing) {
+        return next(apiErrors.notFound("Clave"));
+      }
+
+      // INC-13: Proteger claves del sistema (ABIERTO, RESUELTO, PEND)
+      if (CLAVES_SISTEMA_PROTEGIDAS.includes(existing.clave)) {
+        return next(
+          apiErrors.badRequest(
+            `No se puede eliminar la clave del sistema "${existing.clave}".`,
+          ),
+        );
+      }
+
       const affectedRows = await Clave.destroy({
         where: { id_clave: id },
       });
@@ -198,6 +253,18 @@ const ClaveController = {
       if (affectedRows === 0) {
         return next(apiErrors.notFound("Clave"));
       }
+
+      // Auditoría de eliminación
+      await logAuditoria({
+        entidad: "Clave",
+        id_entidad: parseInt(id),
+        accion: "DELETE",
+        desde_estado: existing.clave,
+        hacia_estado: null,
+        usuario_id: req.userId || 0,
+        detalle: { descripcion: existing.descripcion },
+        ip: getClientIp(req),
+      });
 
       res.json({
         success: true,

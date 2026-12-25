@@ -10,6 +10,20 @@ func GetJWTSecret() string {
 	return os.Getenv("JWT_SECRET")
 }
 
+// GetGatewayURL retorna la URL base del API Gateway.
+func GetGatewayURL() string {
+	url := os.Getenv("GATEWAY_URL")
+	if url == "" {
+		return "http://localhost:5000"
+	}
+	return url
+}
+
+// GetServiceJWTSecret retorna el secreto JWT para comunicación servicio-a-servicio.
+func GetServiceJWTSecret() string {
+	return os.Getenv("SERVICE_JWT_SECRET")
+}
+
 // ValidarEnv verifica que las variables de entorno críticas estén definidas
 // y cumplan con los requisitos mínimos de seguridad.
 // Falla al arranque si JWT_SECRET falta o tiene menos de 32 caracteres.

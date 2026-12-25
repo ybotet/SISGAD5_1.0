@@ -124,6 +124,14 @@ func (s *AsignacionService) ObtenerAsignacionesPorTrabajador(trabajadorID int) (
     return s.repo.ObtenerAsignacionesPorTrabajador(trabajadorID)
 }
 
+// ObtenerAsignacionesPorTrabajo lista asignaciones vinculadas a un trabajo
+func (s *AsignacionService) ObtenerAsignacionesPorTrabajo(trabajoID int) ([]models.Asignacion, error) {
+    if trabajoID <= 0 {
+        return nil, errors.New("ID de trabajo inválido")
+    }
+    return s.repo.ObtenerAsignacionesPorTrabajo(trabajoID)
+}
+
 func (s *AsignacionService) ActualizarAsignacion(id int, asignacion *models.Asignacion) error {
     if id <= 0 {
         return errors.New("ID de asignación inválido")

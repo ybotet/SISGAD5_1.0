@@ -13,13 +13,13 @@
 
 ## Índice de escenarios
 
-| # | Escenario | Tipo | Origen en fuentes previas |
-|---|-----------|------|---------------------------|
-| 1 | Flujo completo de queja (Abierta → Cerrada → Completada) — incluye cierre, saga de compensación y gestión de consumos | Crítico | ex-Esc.1 + ex-Esc.5 + ex-Esc.6 (fusionados v2.5–v2.7) |
-| 2 | Login y autenticación JWT con refresh rotativo | Crítico | diag §Esc.1 + 08_es §3 |
-| 3 | Acceso a recurso protegido vía Gateway | Crítico | 08_es §3 |
-| 4 | Asignación de materiales con validación de stock | Crítico | diag §Esc.2 + 08_es §2 |
-| 5 | Predicción de demanda de materiales | Complementario | diag §Esc.4 |
+| #   | Escenario                                                                                                             | Tipo           | Origen en fuentes previas                             |
+| --- | --------------------------------------------------------------------------------------------------------------------- | -------------- | ----------------------------------------------------- |
+| 1   | Flujo completo de queja (Abierta → Cerrada → Completada) — incluye cierre, saga de compensación y gestión de consumos | Crítico        | ex-Esc.1 + ex-Esc.5 + ex-Esc.6 (fusionados v2.5–v2.7) |
+| 2   | Login y autenticación JWT con refresh rotativo                                                                        | Crítico        | diag §Esc.1 + 08_es §3                                |
+| 3   | Acceso a recurso protegido vía Gateway                                                                                | Crítico        | 08_es §3                                              |
+| 4   | Asignación de materiales con validación de stock                                                                      | Crítico        | diag §Esc.2 + 08_es §2                                |
+| 5   | Predicción de demanda de materiales                                                                                   | Complementario | diag §Esc.4                                           |
 
 > **Asignación ≠ Consumo (v2.5):** la **asignación** de materiales es la entrega física al trabajador y puede ocurrir **en cualquier momento** (Escenario 4); no cambia el estado de la queja. El **consumo** es el registro contable post-cierre que realiza el Analista de materiales y deriva `Cerrada → Completada` (Escenario 1).
 
@@ -31,113 +31,140 @@
 
 ```mermaid
 sequenceDiagram
-    actor PR as Probador
-    actor SU as Supervisor
-    actor AM as Analista de materiales
+    actor PR as Испытатель
+    actor SU as Супервайзер
+    actor AM as Аналитик по материалам
     participant GW as API Gateway
     participant MPS as MP Service
     participant MS as Materials Service
     participant MPDB as bd_mp (PostgreSQL)
+    participant MSDB as bd_materiales (PostgreSQL)
 
-    PR->>GW: POST /api/mp/quejas<br/>{tipo_queja, servicio, ubicacion, reportado_por, telefono_id}
-    GW->>MPS: forward (JWT válido)
-    MPS->>MPS: Validar clasificación + calcular prioridad
+    PR->>GW: POST /api/mp/queja<br/>{tipo_queja, servicio, ubicacion, reportado_por, telefono_id}
+    GW->>MPS: forward (валидный JWT)
+    MPS->>MPS: Валидация классификации + расчёт приоритета
     MPS->>MPDB: INSERT queja (estado='Abierta', num_reporte)
     MPDB-->>MPS: OK
     MPS-->>GW: 201 Created {queja}
     GW-->>PR: 201 Created {id, num_reporte, estado:'Abierta', prioridad}
 
-    PR->>GW: GET /api/mp/quejas?estado=Abierta
+    PR->>GW: GET /api/mp/queja?estado=Abierta
     GW->>MPS: forward + claims x-user-*
-    MPS-->>GW: 200 OK [quejas]
-    GW-->>PR: 200 OK [quejas]
+    MPS-->>GW: 200 OK [жалобы]
+    GW-->>PR: 200 OK [жалобы]
 
-    Note over PR,MPS: La prueba se realiza ANTES de cualquier asignación
-    PR->>GW: POST /api/mp/pruebas<br/>{queja_id, exitoso, mediciones, observaciones}
+    Note over PR,MPS: Испытание проводится ДО любого назначения
+    PR->>GW: POST /api/mp/prueba<br/>{id_queja, id_clave, fecha, observaciones}
     GW->>MPS: forward
     MPS->>MPDB: INSERT prueba
-    MPS->>MPDB: UPDATE queja SET estado='Probada' o 'Resuelta'<br/>(FSM evalúa resultado de la prueba)
-    MPDB-->>MPS: nuevo estado
-    MPS-->>GW: 201 Created {prueba, estado_queja}
-    GW-->>PR: 201 Created {estado:'Probada'|'Resuelta'}
+    MPS->>MPDB: UPDATE queja SET estado='Probada', id_clave=id_clave_prueba
+    MPS->>MPDB: INSERT tb_auditoria (Abierta → Probada)
+    MPDB-->>MPS: OK
 
-    alt Estado = 'Resuelta' (queja resuelta en la prueba, sin trabajo)
-        Note over PR,MPDB: Salto directo al cierre — no se crea trabajo,<br/>no hay asignación de operario ni consumo de materiales
-        PR->>GW: PATCH /api/mp/quejas/:id {estado:'Cerrada'}
-        GW->>MPS: forward (ver FSM)
-        MPS->>MPDB: UPDATE queja SET estado='Cerrada', fechaok=NOW()
-        MPS-->>GW: 200 OK
-        GW-->>PR: 200 OK {estado:'Cerrada'}
-    else Estado = 'Probada' (requiere intervención → continúa el flujo)
-        Note over SU,MPDB: El Supervisor asigna el trabajador (operario) A LA QUEJA<br/>(casi siempre, no siempre) — no al trabajo
-        SU->>GW: PATCH /api/mp/quejas/:id/asignar-trabajador<br/>{id_trabajador}
-        GW->>MPS: forward
-        MPS->>MPDB: UPDATE queja SET id_trabajador_asignado, estado='Asignada'
-        MPS-->>GW: 200 OK {estado:'Asignada'}
-        GW-->>SU: 200 OK
+    alt Clave de prueba es_pendiente = false (prueba resolutiva)
+        MPS->>MPDB: UPDATE queja SET estado='Resuelta'
+        MPS->>MPDB: INSERT tb_auditoria (Probada → Resuelta)
+        MPDB-->>MPS: OK
+        MPS-->>GW: 201 Created {prueba, queja:{estado:'Resuelta'}}
+        GW-->>PR: 201 Created {estado:'Resuelta'}
 
-        PR->>GW: POST /api/mp/trabajos<br/>{queja_id, descripcion, tiempo_estimado}
+        Note over PR,MPDB: Жалоба решена при испытании, без работы.<br/>Прямой переход к закрытию.
+        PR->>GW: PATCH /api/mp/queja/:id/cerrar<br/>{id_clavecierre}
         GW->>MPS: forward
-        MPS->>MPDB: INSERT trabajo (sin asignación de trabajador:<br/>el operario está asignado a la queja)
-        MPS-->>GW: 201 Created {trabajo}
-        GW-->>PR: 201 Created
-
-        PR->>GW: PATCH /api/mp/trabajos/:id/cerrar {tiempo_real}
-        GW->>MPS: forward
-        MPS->>MPDB: UPDATE trabajo SET estado='Cerrado', tiempo_real
-        MPS-->>GW: 200 OK
+        MPS->>MPDB: UPDATE queja SET estado='Cerrada', id_clavecierre
+        MPS->>MPDB: INSERT tb_auditoria (Resuelta → Cerrada)
+        MPS-->>GW: 200 OK {estado:'Cerrada'}
         GW-->>PR: 200 OK
+    else Clave de prueba es_pendiente = true (требуется вмешательство)
+        MPS-->>GW: 201 Created {prueba, queja:{estado:'Probada'}}
+        GW-->>PR: 201 Created {estado:'Probada'}
 
-        Note over PR,MS: Los materiales NO se asignan hasta que la queja cierre<br/>El Probador cierra la queja → estado 'Cerrada'
-        PR->>GW: PATCH /api/mp/quejas/:id {estado:'Cerrada'}
-        GW->>MPS: forward (verifica FSM: cierre sin tocar materiales)
-        MPS->>MPDB: UPDATE queja SET estado='Cerrada', fechaok=NOW()
-        MPS-->>GW: 200 OK
+        Note over SU,MPDB: Супервайзер создаёт назначение (на жалобу).<br/>Автоматически генерируется работа в состоянии ABIERTO.
+        SU->>GW: POST /api/mp/asignacion<br/>{id_queja, fechaAsignacion, trabajadores[]}
+        GW->>MPS: forward
+        MPS->>MPDB: INSERT tb_asignacion + tb_asignacion_trabajadores
+        MPS->>MPDB: INSERT tb_trabajo (estado=ABIERTO, probador=primer trabajador)
+        MPS->>MPDB: INSERT tb_trabajo_trabajadores
+        MPS->>MPDB: UPDATE queja SET estado='Asignada'
+        MPS->>MPDB: INSERT tb_auditoria (Probada → Asignada, Trabajo CREATE)
+        MPS-->>GW: 201 Created {trabajoId}
+        GW-->>SU: 201 Created {trabajoId}
+
+        Note over PR,MPS: Работа выполняется и закрывается с ключом закрытия.
+        PR->>GW: PATCH /api/mp/trabajo/:id/resolver<br/>{resultado, fechaFin, observaciones}
+        GW->>MPS: forward
+        MPS->>MPDB: UPDATE tb_trabajo SET estado=<clave cierre>, fecha=fechaFin
+        MPS->>MPDB: UPDATE queja SET estado='Resuelta' o 'Pendiente'<br/>según es_pendiente de la clave de cierre
+        MPS->>MPDB: INSERT tb_auditoria (trabajo y queja)
+        MPS-->>GW: 200 OK {trabajo}
+        GW-->>PR: 200 OK {trabajo}
+
+        Note over PR,MPDB: Испытатель закрывает жалобу.
+        PR->>GW: PATCH /api/mp/queja/:id/cerrar<br/>{id_clavecierre}
+        GW->>MPS: forward (валидация: queja en estado Resuelta)
+        MPS->>MPDB: UPDATE queja SET estado='Cerrada', id_clavecierre
+        MPS->>MPDB: INSERT tb_auditoria (Resuelta → Cerrada)
+        MPS-->>GW: 200 OK {estado:'Cerrada'}
         GW-->>PR: 200 OK {estado:'Cerrada'}
 
-        Note over AM,MPS: El consumo de materiales lo gestiona el<br/>**Analista de materiales**, no el Probador.<br/>La asignación física pudo hacerse en cualquier momento previo (Esc. 4)
-        alt Se utilizaron materiales en el trabajo
-            AM->>GW: POST /api/materiales/consumos<br/>{queja_id, items[], cantidades}
+        Note over AM,MS: Расход материалов ведёт Аналитик по материалам.<br/>Materials no escribe en bd_mp: notifica al Gateway.
+        alt В работе использовались материалы
+            AM->>GW: POST /api/materiales/consumos<br/>{id_trabajo, id_trabajador, detalles[], id_queja}
             GW->>MS: forward (JWT rol: analista_materiales)
-            MS->>MS: validar stock + descontar inventario
-            MS->>MPDB: registrar consumos + UPDATE queja SET estado='Completada'
-            MPDB-->>MS: OK
-            MS-->>GW: 201 Created {consumo, estado_queja:'Completada'}
-            GW-->>AM: 201 Created — ciclo culmina en **Completada**
-        else No se necesitaron materiales
-            AM->>GW: PATCH /api/mp/quejas/:id {materiales: 'no requeridos'}
-            GW->>MPS: forward (restringido al estado de materiales)
-            MPS->>MPDB: confirmar queja en estado='Cerrada' (sin consumos)
-            MPS-->>GW: 200 OK
-            GW-->>AM: 200 OK — ciclo culmina en **Cerrada**
+            MS->>MSDB: INSERT tb_consumos + tb_consumo_detalle
+            MS->>MSDB: проверка остатка + списание со склада
+            MS->>MS: commit
+            MS->>GW: PATCH /api/mp/queja/completar-por-trabajo/:id_trabajo<br/>{id_queja, origen:'materiales', tipo:'consumo'}
+            GW->>MPS: forward
+            MPS->>MPDB: UPDATE queja SET estado='Completada' (si estado='Cerrada')
+            MPS->>MPDB: INSERT tb_auditoria (Cerrada → Completada)
+            MPS-->>GW: 200 OK {queja:{estado:'Completada'}}
+            GW-->>MS: 200 OK
+            MS-->>GW: 201 Created {consumo, queja_completada:true}
+            GW-->>AM: 201 Created — цикл завершается на **Completada**
+        else Материалы не потребовались
+            AM->>GW: POST /api/materiales/trabajos/:id/sin-materiales<br/>{id_trabajador, observaciones, id_queja}
+            GW->>MS: forward
+            MS->>MSDB: INSERT tb_declaraciones_sin_materiales
+            MS->>MS: commit
+            MS->>GW: PATCH /api/mp/queja/completar-por-trabajo/:id_trabajo<br/>{id_queja, origen:'materiales', tipo:'sin_materiales'}
+            GW->>MPS: forward
+            MPS->>MPDB: UPDATE queja SET estado='Completada' (si estado='Cerrada')
+            MPS->>MPDB: INSERT tb_auditoria (Cerrada → Completada)
+            MPS-->>GW: 200 OK {queja:{estado:'Completada'}}
+            GW-->>MS: 200 OK
+            MS-->>GW: 201 Created {declaracion, queja_completada:true}
+            GW-->>AM: 201 Created — цикл завершается на **Completada**
         end
 
-        Note over AM,MPS: PUT/PATCH posterior al cierre: SOLO el Analista de materiales<br/>edita el consumo (Cerrada ↔ Completada)<br/>el Probador no puede
-        AM->>GW: PATCH /api/mp/quejas/:id {estado:'Completada'|'Cerrada'}
-        GW->>MPS: forward (RBAC: rol analista_materiales)
-        MPS-->>GW: 200 OK
+        Note over AM,MPS: Si el callback falla, la queja queda en 'Cerrada'.<br/>El endpoint PATCH /api/mp/queja/:id/completar permite completarla manualmente.
+        AM->>GW: PATCH /api/mp/queja/:id/completar
+        GW->>MPS: forward (RBAC: rol analista_materiales o quejas.completar)
+        MPS->>MPDB: UPDATE queja SET estado='Completada' (si estado='Cerrada')
+        MPS->>MPDB: INSERT tb_auditoria (Cerrada → Completada)
+        MPS-->>GW: 200 OK {estado:'Completada'}
         GW-->>AM: 200 OK
     end
 ```
 
 ### Tabla de Mensajes — Flujo Completo de Queja (roles v2.4)
 
-| # | De | Hacia | Mensaje | Datos |
-|---|----|-------|---------|-------|
-| 1 | Probador | Sistema | `POST /api/mp/quejas` | {tipo_queja, servicio, ubicacion, reportado_por, telefono_id} — el Probador crea la queja (no existe el Operador) |
-| 2 | Sistema | Probador | 201 Created | {queja: {id, num_reporte, estado: "Abierta", prioridad}} |
-| 3 | Probador | Sistema | `GET /api/mp/quejas?estado=Abierta` | - |
-| 4 | Probador | Sistema | `POST /api/mp/pruebas` | {queja_id, exitoso, mediciones, observaciones} — **la prueba va ANTES de la asignación** |
-| 5 | Sistema (BD vía FSM) | Probador | 201 Created | {prueba, estado_queja: "Probada" \| "Resuelta"} — la BD devuelve el estado tras la prueba |
-| 6a | Probador | Sistema | `PATCH /api/mp/quejas/:id` (rama Resuelta) | {estado: "Cerrada"} — cierre directo, sin trabajo ni materiales |
-| 6b | Supervisor | Sistema | `PATCH /api/mp/quejas/:id/asignar-trabajador` (rama Probada) | {id_trabajador} — el operario se asigna **a la queja**, casi siempre pero no siempre |
-| 7 | Probador | Sistema | `POST /api/mp/trabajos` (rama Probada) | {queja_id, descripcion, tiempo_estimado} — el probador inserta el trabajo; **sin campo de trabajador** |
-| 8 | Probador | Sistema | `PATCH /api/mp/trabajos/:id/cerrar` | {tiempo_real} |
-| 9 | Probador | Sistema | `PATCH /api/mp/quejas/:id` (cierre) | {estado: "Cerrada"} — el Probador cierra; NO toca materiales |
-| 10 | Sistema | Probador | 200 OK | {queja: {estado: "Cerrada", fechaok}} |
-| 11a | Analista de materiales | Sistema | `POST /api/materiales/consumos` (hubo materiales) | {queja_id, items[], cantidades, costo_unitario_real} → valida `consumo ≤ asignación pendiente` (ex-Esc.5), descuenta stock con lock y deriva la queja a **"Completada"** — culmina el ciclo. Si Materials falla: compensación de saga, la queja sigue `Cerrada` |
-| 11b | Analista de materiales | Sistema | `PATCH /api/mp/quejas/:id` (no hubo materiales) | {materiales: "no requeridos"} → confirma **"Cerrada"** sin consumos — culmina el ciclo |
-| 12 | Analista de materiales | Sistema | `PATCH /api/mp/quejas/:id` (post-cierre) | Solo edición del consumo (Cerrada ↔ Completada); RBAC exclusivo del Analista |
+| #   | De                     | Hacia    | Mensaje                                                      | Datos                                                                                                                                                                                                                                                           |
+| --- | ---------------------- | -------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Probador               | Sistema  | `POST /api/mp/quejas`                                        | {tipo_queja, servicio, ubicacion, reportado_por, telefono_id} — el Probador crea la queja (no existe el Operador)                                                                                                                                               |
+| 2   | Sistema                | Probador | 201 Created                                                  | {queja: {id, num_reporte, estado: "Abierta", prioridad}}                                                                                                                                                                                                        |
+| 3   | Probador               | Sistema  | `GET /api/mp/quejas?estado=Abierta`                          | -                                                                                                                                                                                                                                                               |
+| 4   | Probador               | Sistema  | `POST /api/mp/pruebas`                                       | {queja_id, exitoso, mediciones, observaciones} — **la prueba va ANTES de la asignación**                                                                                                                                                                        |
+| 5   | Sistema (BD vía FSM)   | Probador | 201 Created                                                  | {prueba, estado_queja: "Probada" \| "Resuelta"} — la BD devuelve el estado tras la prueba                                                                                                                                                                       |
+| 6a  | Probador               | Sistema  | `PATCH /api/mp/quejas/:id` (rama Resuelta)                   | {estado: "Cerrada"} — cierre directo, sin trabajo ni materiales                                                                                                                                                                                                 |
+| 6b  | Supervisor             | Sistema  | `PATCH /api/mp/quejas/:id/asignar-trabajador` (rama Probada) | {id_trabajador} — el operario se asigna **a la queja**, casi siempre pero no siempre                                                                                                                                                                            |
+| 7   | Probador               | Sistema  | `POST /api/mp/trabajos` (rama Probada)                       | {queja_id, descripcion, tiempo_estimado} — el probador inserta el trabajo; **sin campo de trabajador**                                                                                                                                                          |
+| 8   | Probador               | Sistema  | `PATCH /api/mp/trabajos/:id/cerrar`                          | {tiempo_real}                                                                                                                                                                                                                                                   |
+| 9   | Probador               | Sistema  | `PATCH /api/mp/quejas/:id` (cierre)                          | {estado: "Cerrada"} — el Probador cierra; NO toca materiales                                                                                                                                                                                                    |
+| 10  | Sistema                | Probador | 200 OK                                                       | {queja: {estado: "Cerrada", fechaok}}                                                                                                                                                                                                                           |
+| 11a | Analista de materiales | Sistema  | `POST /api/materiales/consumos` (hubo materiales)            | {queja_id, items[], cantidades, costo_unitario_real} → valida `consumo ≤ asignación pendiente` (ex-Esc.5), descuenta stock con lock y deriva la queja a **"Completada"** — culmina el ciclo. Si Materials falla: compensación de saga, la queja sigue `Cerrada` |
+| 11b | Analista de materiales | Sistema  | `PATCH /api/mp/quejas/:id` (no hubo materiales)              | {materiales: "no requeridos"} → confirma **"Cerrada"** sin consumos — culmina el ciclo                                                                                                                                                                          |
+| 12  | Analista de materiales | Sistema  | `PATCH /api/mp/quejas/:id` (post-cierre)                     | Solo edición del consumo (Cerrada ↔ Completada); RBAC exclusivo del Analista                                                                                                                                                                                    |
 
 > **Reglas de dominio (v2.4):**
 > 1. **No existe el rol "Operador"** — la queja la crea el **Probador**.
@@ -202,23 +229,23 @@ sequenceDiagram
 
 ### Tabla de Mensajes — Login y Autenticación
 
-| Paso | Emisor | Mensaje | Destino | Protocolo | Descripción |
-| ---- | ------ | ------- | ------- | --------- | ----------- |
-| 1 | Cliente (Frontend) | `POST /api/auth/login` | API Gateway | HTTPS | Envío de credenciales (email + password) |
-| 2 | API Gateway | `POST /api/auth/login` | Users Service | REST/JSON | Reenvío de credenciales al servicio |
-| 3 | Users Service | `SELECT * FROM usuarios WHERE email = ?` | bd_users | SQL | Búsqueda de usuario por email |
-| 4 | bd_users | User record (con hash de password y role) | Users Service | SQL | Respuesta con datos del usuario |
-| 5 | Users Service | `bcrypt.compare(password, hash)` | — | Internal | Validación de contraseña |
-| 6 | Users Service | `JWT.sign({id, role, exp})` | — | Internal | Generación del access token (15 min) |
-| 7 | Users Service | `JWT.sign({id, exp})` | — | Internal | Generación del refresh token (7 días) |
-| 8 | Users Service | `SET refresh:{user_id} → token (TTL 7d)` | Redis | Redis | Almacenamiento del refresh token |
-| 9 | Users Service | `INSERT tb_refresh_tokens` | bd_users | SQL | Persistencia para auditoría/revocación |
-| 10 | Users Service | `200 OK {access, refresh, role}` | API Gateway | REST/JSON | Respuesta con tokens |
-| 11 | API Gateway | `200 OK {access, refresh, role}` | Cliente | HTTPS | Respuesta al frontend |
-| 12 | Cliente (Frontend) | `POST /api/auth/refresh` {refresh_token} | API Gateway | HTTPS | Renovación tras expiración del access |
-| 13 | Users Service | Verificar refresh en Redis/BD, rotar | — | Internal | DELETE old + INSERT new (revoked=true anterior) |
-| 14 | Users Service | `200 OK {new_access, new_refresh}` | API Gateway | REST/JSON | Nuevos tokens |
-| 15 | API Gateway | `200 OK {new_access, new_refresh}` | Cliente | HTTPS | Respuesta al frontend |
+| Paso | Emisor             | Mensaje                                   | Destino       | Protocolo | Descripción                                     |
+| ---- | ------------------ | ----------------------------------------- | ------------- | --------- | ----------------------------------------------- |
+| 1    | Cliente (Frontend) | `POST /api/auth/login`                    | API Gateway   | HTTPS     | Envío de credenciales (email + password)        |
+| 2    | API Gateway        | `POST /api/auth/login`                    | Users Service | REST/JSON | Reenvío de credenciales al servicio             |
+| 3    | Users Service      | `SELECT * FROM usuarios WHERE email = ?`  | bd_users      | SQL       | Búsqueda de usuario por email                   |
+| 4    | bd_users           | User record (con hash de password y role) | Users Service | SQL       | Respuesta con datos del usuario                 |
+| 5    | Users Service      | `bcrypt.compare(password, hash)`          | —             | Internal  | Validación de contraseña                        |
+| 6    | Users Service      | `JWT.sign({id, role, exp})`               | —             | Internal  | Generación del access token (15 min)            |
+| 7    | Users Service      | `JWT.sign({id, exp})`                     | —             | Internal  | Generación del refresh token (7 días)           |
+| 8    | Users Service      | `SET refresh:{user_id} → token (TTL 7d)`  | Redis         | Redis     | Almacenamiento del refresh token                |
+| 9    | Users Service      | `INSERT tb_refresh_tokens`                | bd_users      | SQL       | Persistencia para auditoría/revocación          |
+| 10   | Users Service      | `200 OK {access, refresh, role}`          | API Gateway   | REST/JSON | Respuesta con tokens                            |
+| 11   | API Gateway        | `200 OK {access, refresh, role}`          | Cliente       | HTTPS     | Respuesta al frontend                           |
+| 12   | Cliente (Frontend) | `POST /api/auth/refresh` {refresh_token}  | API Gateway   | HTTPS     | Renovación tras expiración del access           |
+| 13   | Users Service      | Verificar refresh en Redis/BD, rotar      | —             | Internal  | DELETE old + INSERT new (revoked=true anterior) |
+| 14   | Users Service      | `200 OK {new_access, new_refresh}`        | API Gateway   | REST/JSON | Nuevos tokens                                   |
+| 15   | API Gateway        | `200 OK {new_access, new_refresh}`        | Cliente       | HTTPS     | Respuesta al frontend                           |
 
 ---
 
@@ -247,14 +274,14 @@ sequenceDiagram
 
 ### Tabla de Mensajes — Acceso a Recurso Protegido
 
-| # | De | Hacia | Mensaje | Datos |
-|---|----|-------|---------|-------|
-| 1 | Usuario | Gateway | `GET /api/mp/quejas` | Header: Authorization: Bearer \<access\> |
-| 2 | Gateway | - | Verificar JWT (firma, expiración) | - |
-| 3 | Gateway | - | Extraer claims (user_id, roles) | - |
-| 4 | Gateway | MP | `GET /api/mp/quejas` | Headers: X-User-Id, X-User-Roles |
-| 5 | MP | Gateway | 200 OK | [quejas filtradas por permisos] |
-| 6 | Gateway | Usuario | 200 OK | [quejas] |
+| #   | De      | Hacia   | Mensaje                           | Datos                                    |
+| --- | ------- | ------- | --------------------------------- | ---------------------------------------- |
+| 1   | Usuario | Gateway | `GET /api/mp/quejas`              | Header: Authorization: Bearer \<access\> |
+| 2   | Gateway | -       | Verificar JWT (firma, expiración) | -                                        |
+| 3   | Gateway | -       | Extraer claims (user_id, roles)   | -                                        |
+| 4   | Gateway | MP      | `GET /api/mp/quejas`              | Headers: X-User-Id, X-User-Roles         |
+| 5   | MP      | Gateway | 200 OK                            | [quejas filtradas por permisos]          |
+| 6   | Gateway | Usuario | 200 OK                            | [quejas]                                 |
 
 ---
 
@@ -302,24 +329,24 @@ sequenceDiagram
 
 ### Tabla de Mensajes — Asignación de Materiales
 
-| Paso | Emisor | Mensaje | Destino | Protocolo | Descripción |
-| ---- | ------ | ------- | ------- | --------- | ----------- |
-| 1 | Analista de materiales (Frontend) | `POST /api/materials/asignaciones` | API Gateway | HTTPS | Solicitud de asignación (múltiples ítems) |
-| 2 | API Gateway | Verificar JWT | — | Internal | Validación de autenticación |
-| 3 | API Gateway | `POST /api/materials/asignaciones` | Materials Service | REST/JSON | Reenvío de la solicitud |
-| 4 | Materials Service | `SETNX lock:material:{id} (expiry 30s)` | Redis | Redis | Adquisición de distributed lock |
-| 5 | Redis | `OK` o `EXISTS` | Materials Service | Redis | Respuesta de lock |
-| 6 | Materials Service | `SELECT stock_actual WHERE id = ?` | bd_materiales | SQL | Consulta de stock disponible |
-| 7 | bd_materiales | Stock disponible | Materials Service | SQL | Respuesta con cantidad en stock |
-| 8 | Materials Service | `BEGIN TRANSACTION` | bd_materiales | SQL | Inicio de transacción |
-| 9 | Materials Service | `INSERT INTO asignaciones` + `INSERT INTO items` | bd_materiales | SQL | Creación de registro (captura `costo_unitario_momento`) |
-| 10 | Materials Service | `UPDATE material SET stock = stock - n` | bd_materiales | SQL | Decremento de stock |
-| 11 | bd_materiales | `COMMIT` | Materials Service | SQL | Confirmación atómica de la transacción |
-| 12 | Materials Service | `DEL lock:material:{id}` | Redis | Redis | Liberación del lock |
-| 13 | Materials Service | `201 Created {asignacion_id, folio}` | API Gateway | REST/JSON | Confirmación de asignación creada |
-| 14 | API Gateway | `201 Created` | Analista de materiales | HTTPS | Respuesta al frontend |
-| 15 | Materials Service | `409 Conflict` (stock_insuficiente) | API Gateway | REST/JSON | Error: stock insuficiente |
-| 16 | Materials Service | Retry con backoff exponencial (max 3 intentos) | — | Internal | Reintento por lock ocupado |
+| Paso | Emisor                            | Mensaje                                          | Destino                | Protocolo | Descripción                                             |
+| ---- | --------------------------------- | ------------------------------------------------ | ---------------------- | --------- | ------------------------------------------------------- |
+| 1    | Analista de materiales (Frontend) | `POST /api/materials/asignaciones`               | API Gateway            | HTTPS     | Solicitud de asignación (múltiples ítems)               |
+| 2    | API Gateway                       | Verificar JWT                                    | —                      | Internal  | Validación de autenticación                             |
+| 3    | API Gateway                       | `POST /api/materials/asignaciones`               | Materials Service      | REST/JSON | Reenvío de la solicitud                                 |
+| 4    | Materials Service                 | `SETNX lock:material:{id} (expiry 30s)`          | Redis                  | Redis     | Adquisición de distributed lock                         |
+| 5    | Redis                             | `OK` o `EXISTS`                                  | Materials Service      | Redis     | Respuesta de lock                                       |
+| 6    | Materials Service                 | `SELECT stock_actual WHERE id = ?`               | bd_materiales          | SQL       | Consulta de stock disponible                            |
+| 7    | bd_materiales                     | Stock disponible                                 | Materials Service      | SQL       | Respuesta con cantidad en stock                         |
+| 8    | Materials Service                 | `BEGIN TRANSACTION`                              | bd_materiales          | SQL       | Inicio de transacción                                   |
+| 9    | Materials Service                 | `INSERT INTO asignaciones` + `INSERT INTO items` | bd_materiales          | SQL       | Creación de registro (captura `costo_unitario_momento`) |
+| 10   | Materials Service                 | `UPDATE material SET stock = stock - n`          | bd_materiales          | SQL       | Decremento de stock                                     |
+| 11   | bd_materiales                     | `COMMIT`                                         | Materials Service      | SQL       | Confirmación atómica de la transacción                  |
+| 12   | Materials Service                 | `DEL lock:material:{id}`                         | Redis                  | Redis     | Liberación del lock                                     |
+| 13   | Materials Service                 | `201 Created {asignacion_id, folio}`             | API Gateway            | REST/JSON | Confirmación de asignación creada                       |
+| 14   | API Gateway                       | `201 Created`                                    | Analista de materiales | HTTPS     | Respuesta al frontend                                   |
+| 15   | Materials Service                 | `409 Conflict` (stock_insuficiente)              | API Gateway            | REST/JSON | Error: stock insuficiente                               |
+| 16   | Materials Service                 | Retry con backoff exponencial (max 3 intentos)   | —                      | Internal  | Reintento por lock ocupado                              |
 
 ---
 

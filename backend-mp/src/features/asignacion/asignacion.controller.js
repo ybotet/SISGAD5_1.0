@@ -5,6 +5,7 @@ const {
   Queja,
   Trabajo,
   TrabajoTrabajadores,
+  Prueba,
 } = require("../../features");
 const { parseListParams } = require("../../shared/utils/parseListParams");
 const {
@@ -99,7 +100,6 @@ const AsignacionController = {
           { estado: "Asignada" },
           {
             where: { id_queja: data.id_queja },
-            validate: false,
             individualHooks: false,
             transaction: t,
           },
@@ -196,16 +196,104 @@ const AsignacionController = {
   },
 
   delete: async (req, res, next) => {
+    const t = await Asignacion.sequelize.transaction();
     try {
-      const data = await Asignacion.findOne({
-        where: { id_asignacion: req.params.id },
-      });
+      const { id } = req.params;
+      const data = await Asignacion.findByPk(id, { transaction: t });
       if (!data) {
+        await t.rollback();
         return next(apiError.notFound("Asignacion"));
       }
-      await Asignacion.destroy({ where: { id_asignacion: req.params.id } });
-      res.json({ success: true, message: "Asignacion eliminada exitosamente" });
+
+      const idQueja = data.id_queja;
+
+      // Buscar el trabajo generado por esta asignación
+      const trabajo = await Trabajo.findOne({
+        where: { id_queja: idQueja },
+        transaction: t,
+      });
+
+      let revertirQueja = false;
+      let estadoAnteriorQueja = null;
+
+      // Si la queja está en estado Asignada, revertirla
+      if (trabajo) {
+        const queja = await Queja.findByPk(idQueja, { transaction: t });
+        if (queja && queja.estado === "Asignada") {
+          revertirQueja = true;
+          estadoAnteriorQueja = queja.estado;
+
+          // Determinar estado destino: Probada si no tiene pruebas, Pendiente si ya tuvo prueba
+          const tienePruebas = await Prueba.count({ where: { id_queja: idQueja }, transaction: t });
+          const estadoDestino = tienePruebas > 0 ? "Pendiente" : "Probada";
+
+          // Revertir estado de la queja
+          await Queja.update(
+            { estado: estadoDestino },
+            { where: { id_queja: idQueja }, transaction: t },
+          );
+
+          // Anular el trabajo: marcar como CERRADO con clave PEND (es_pendiente=true)
+          const idEstadoPend = await getEstadoClave("PEND", t);
+          await Trabajo.update(
+            { estado: idEstadoPend, observaciones: `Trabajo anulado por borrado de asignación #${id}` },
+            { where: { id_trabajo: trabajo.id_trabajo }, transaction: t },
+          );
+
+          // Auditoría de la reversión de la queja
+          await logAuditoria({
+            entidad: "Queja",
+            id_entidad: idQueja,
+            accion: "REVERTIR_ASIGNACION",
+            desde_estado: estadoAnteriorQueja,
+            hacia_estado: estadoDestino,
+            usuario_id: req.userId,
+            detalle: { id_asignacion: parseInt(id), id_trabajo: trabajo.id_trabajo, motivo: "Borrado de asignación" },
+            ip: getClientIp(req),
+            transaction: t,
+          });
+
+          // Auditoría del trabajo anulado
+          await logAuditoria({
+            entidad: "Trabajo",
+            id_entidad: trabajo.id_trabajo,
+            accion: "ANULAR",
+            desde_estado: "Abierto",
+            hacia_estado: "Pendiente",
+            usuario_id: req.userId,
+            detalle: { id_queja: idQueja, id_asignacion: parseInt(id), motivo: "Borrado de asignación" },
+            ip: getClientIp(req),
+            transaction: t,
+          });
+        }
+      }
+
+      // Borrar la asignación (los trabajadores se borran en cascada por FK)
+      await Asignacion.destroy({ where: { id_asignacion: id }, transaction: t });
+
+      // Auditoría del borrado de la asignación
+      await logAuditoria({
+        entidad: "Asignacion",
+        id_entidad: parseInt(id),
+        accion: "DELETE",
+        desde_estado: null,
+        hacia_estado: null,
+        usuario_id: req.userId,
+        detalle: { id_queja: idQueja, revertida: revertirQueja, estado_destino_queja: revertirQueja ? (await Prueba.count({ where: { id_queja: idQueja }, transaction: t }) > 0 ? "Pendiente" : "Probada") : null },
+        ip: getClientIp(req),
+        transaction: t,
+      });
+
+      await t.commit();
+
+      res.json({
+        success: true,
+        message: revertirQueja
+          ? "Asignación eliminada; queja revertida y trabajo anulado"
+          : "Asignacion eliminada exitosamente",
+      });
     } catch (error) {
+      await t.rollback();
       return next(error);
     }
   },

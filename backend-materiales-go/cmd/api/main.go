@@ -92,6 +92,7 @@ func main() {
     materialRepo := postgres.NewMaterialRepository()
     asignacionRepo := postgres.NewAsignacionRepository(materialRepo)
     consumoRepo := postgres.NewConsumoRepository()
+    declaracionSinMaterialesRepo := postgres.NewDeclaracionSinMaterialesRepository()
     unidadMedidaRepo := postgres.NewUnidadMedidaRepository()
     categoriaMaterialRepo := postgres.NewCategoriaMaterialRepository()
 
@@ -102,6 +103,7 @@ func main() {
     materialService := services.NewMaterialService(materialRepo)
     asignacionService := services.NewAsignacionService(asignacionRepo, materialRepo)
     consumoService := services.NewConsumoService(consumoRepo, materialRepo, asignacionRepo)
+    declaracionSinMaterialesService := services.NewDeclaracionSinMaterialesService(declaracionSinMaterialesRepo)
     stockService := services.NewStockService(asignacionService, consumoService, materialService)
     unidadMedidaService := services.NewUnidadMedidaService(unidadMedidaRepo)
     categoriaMaterialService := services.NewCategoriaMaterialService(categoriaMaterialRepo) 
@@ -112,6 +114,7 @@ func main() {
     materialHandler := handlers.NewMaterialHandler(materialService)
     asignacionHandler := handlers.NewAsignacionHandler(asignacionService)
     consumoHandler := handlers.NewConsumoHandler(consumoService)
+    declaracionSinMaterialesHandler := handlers.NewDeclaracionSinMaterialesHandler(declaracionSinMaterialesService)
     dashboardHandler := handlers.NewDashboardHandler(consumoService, materialService, asignacionService, stockService)
     unidadMedidaHandler := handlers.NewUnidadMedidaHandler(unidadMedidaService)
     categoriaMaterialHandler := handlers.NewCategoriaMaterialHandler(categoriaMaterialService)
@@ -198,6 +201,10 @@ func main() {
     api.HandleFunc("/consumos/{id:[0-9]+}", consumoHandler.ObtenerConsumo).Methods("GET")
     api.HandleFunc("/consumos/{id:[0-9]+}", consumoHandler.ActualizarConsumo).Methods("PUT")
     api.HandleFunc("/consumos/{id:[0-9]+}", consumoHandler.EliminarConsumo).Methods("DELETE")
+
+    // --- Rutas de declaraciones "sin materiales" ---
+    api.HandleFunc("/trabajos/{id:[0-9]+}/sin-materiales", declaracionSinMaterialesHandler.CrearDeclaracion).Methods("POST")
+    api.HandleFunc("/trabajos/sin-materiales", declaracionSinMaterialesHandler.ObtenerDeclaracionesPorTrabajos).Methods("GET")
 
     // --- Rutas de dashboard ---
     // api.HandleFunc("/dashboard/trabajador/{id:[0-9]+}", dashboardHandler.ResumenTrabajador).Methods("GET")

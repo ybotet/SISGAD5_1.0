@@ -79,7 +79,7 @@ module.exports = (sequelize) => {
         defaultValue: "Abierta",
         validate: {
           isIn: {
-            args: [["Abierta", "Probada", "Pendiente", "Asignada", "Resuelta", "Cerrada"]],
+            args: [["Abierta", "Probada", "Pendiente", "Asignada", "Resuelta", "Cerrada", "Completada"]],
             msg: "estado must be valid value",
           },
         },

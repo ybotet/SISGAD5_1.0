@@ -13,7 +13,7 @@ Modelos (todos v1.0.0):
   - fallos_infraestructura.joblib   — XGBoostClassifier
 """
 
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Any, Optional
 
 import httpx
@@ -24,9 +24,6 @@ from fastapi import APIRouter, HTTPException, Query, status
 from app.config import settings
 from app.models.model_loader import (
     load_model,
-    get_model_artifact,
-    get_model_version,
-    get_model_features,
     list_available_models,
 )
 from app.schemas.prediction import (
@@ -58,7 +55,7 @@ def _fetch_mp_queja(queja_id: int) -> Optional[dict]:
         if resp.status_code == 200:
             body = resp.json()
             return body.get("data", body)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - network/parse errors from httpx
         logger.warning("MP Service no disponible para queja %s: %s", queja_id, e)
     return None
 
@@ -136,6 +133,7 @@ def _extract_queja_features(queja: dict) -> dict[str, Any]:
 
 @router.get("/health")
 def health_check() -> dict[str, Any]:
+    """Health check del Prediction Service."""
     models = list_available_models()
     return {
         "status": "healthy",
@@ -163,11 +161,11 @@ def predecir_demanda_materiales(
     """
     try:
         payload = load_model("demanda_materiales")
-    except FileNotFoundError:
+    except FileNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Modelo demanda_materiales.joblib no encontrado. Ejecutar entrenamiento TASK-D-06.",
-        )
+        ) from exc
 
     model = payload["model"]
     version = payload.get("version", "1.0.0")
@@ -177,7 +175,6 @@ def predecir_demanda_materiales(
 
     forecast = model.predict(future_df)
 
-    categorias = ["Cable", "Conector", "Herramienta", "Terminal"]
     categoria_objetivo = categoria if categoria else "General"
 
     items = []
@@ -216,11 +213,11 @@ def predecir_tiempo_resolucion(queja_id: int) -> TiempoResolucionResponse:
     """
     try:
         payload = load_model("tiempo_resolucion")
-    except FileNotFoundError:
+    except FileNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Modelo tiempo_resolucion.joblib no encontrado. Ejecutar entrenamiento TASK-D-09.",
-        )
+        ) from exc
 
     model = payload["model"]
     version = payload.get("version", "1.0.0")
@@ -236,8 +233,8 @@ def predecir_tiempo_resolucion(queja_id: int) -> TiempoResolucionResponse:
     else:
         feats = _extract_queja_features(queja)
 
-    X = pd.DataFrame([{f: feats[f] for f in features}])
-    prediction = float(model.predict(X)[0])
+    x_features = pd.DataFrame([{f: feats[f] for f in features}])
+    prediction = float(model.predict(x_features)[0])
 
     mae_pct = payload.get("mae_pct", 0.1646)
     confidence = round(1.0 - mae_pct, 4)
@@ -265,15 +262,14 @@ def detectar_anomalias_consumo(
     """
     try:
         payload = load_model("anomalias")
-    except FileNotFoundError:
+    except FileNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Modelo anomalias.joblib no encontrado. Ejecutar entrenamiento TASK-D-10.",
-        )
+        ) from exc
 
     model = payload["model"]
     version = payload.get("version", "1.0.0")
-    features = payload.get("features", ["consumo_historical", "costo", "categoria_encoded", "consumo_real"])
 
     rng = np.random.RandomState(seed=42)
     n_normal = int(limite_registros * 0.9)
@@ -286,7 +282,7 @@ def detectar_anomalias_consumo(
     anomalo = rng.exponential(scale=50, size=(n_anomalo, 4))
     anomalo[:, 3] = anomalo[:, 3] * 10 + 100
 
-    X = np.vstack([normal, anomalo])
+    x_features = np.vstack([normal, anomalo])
 
     # Intentar obtener datos reales desde Materials Service
     try:
@@ -313,18 +309,18 @@ def detectar_anomalias_consumo(
                         consumo_real,
                     ])
                 if rows:
-                    X = np.array(rows)
-    except Exception as e:
+                    x_features = np.array(rows)
+    except Exception as e:  # noqa: BLE001 - network/parse errors from httpx
         logger.warning("Materials Service no disponible, usando datos sintéticos: %s", e)
 
-    predictions = model.predict(X)
-    scores = model.decision_function(X)
+    predictions = model.predict(x_features)
+    scores = model.decision_function(x_features)
 
     categorias = ["Cable", "Conector", "Herramienta", "Terminal"]
 
     anomalies = []
     total_anomalies = 0
-    for i, row in enumerate(X):
+    for i, row in enumerate(x_features):
         es_anomalo = bool(predictions[i] == -1)
         if es_anomalo:
             total_anomalies += 1
@@ -359,11 +355,11 @@ def predecir_prioridad_queja(queja_id: int) -> PrioridadQuejaResponse:
     """
     try:
         payload = load_model("prioridad_quejas")
-    except FileNotFoundError:
+    except FileNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Modelo prioridad_quejas.joblib no encontrado. Ejecutar entrenamiento TASK-D-11.",
-        )
+        ) from exc
 
     model = payload["model"]
     version = payload.get("version", "1.0.0")
@@ -378,9 +374,9 @@ def predecir_prioridad_queja(queja_id: int) -> PrioridadQuejaResponse:
     else:
         feats = _extract_queja_features(queja)
 
-    X = pd.DataFrame([{f: feats[f] for f in features}])
+    x_features = pd.DataFrame([{f: feats[f] for f in features}])
 
-    proba = model.predict_proba(X)[0]
+    proba = model.predict_proba(x_features)[0]
     clase_idx = int(np.argmax(proba))
     prioridad_map = {0: 1, 1: 2, 2: 3}
     prioridad_predicha = prioridad_map.get(clase_idx, 3)
@@ -413,11 +409,11 @@ def predecir_fallos_infraestructura(
     """
     try:
         payload = load_model("fallos_infraestructura")
-    except FileNotFoundError:
+    except FileNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Modelo fallos_infraestructura.joblib no encontrado. Ejecutar entrenamiento TASK-D-12.",
-        )
+        ) from exc
 
     model = payload["model"]
     version = payload.get("version", "1.0.0")
@@ -445,7 +441,7 @@ def predecir_fallos_infraestructura(
     noise_mask = rng.random(n_samples) < 0.05
     fallo_prob = np.where(noise_mask, 0.5, fallo_prob)
 
-    X = pd.DataFrame({
+    x_features = pd.DataFrame({
         "prioridad": prioridad,
         "dia_semana": dia_semana,
         "hist_quejas_por_elemento": hist_quejas,
@@ -453,7 +449,7 @@ def predecir_fallos_infraestructura(
         "edad_infra_dias": edad_infra,
     })[features]
 
-    proba_fallo = model.predict_proba(X)[:, 1]
+    proba_fallo = model.predict_proba(x_features)[:, 1]
     predicciones = (proba_fallo >= 0.5).astype(int)
 
     tipos_elemento = ["Planta", "Pizarra", "Cable", "Línea", "Terminal"]
